@@ -1,0 +1,54 @@
+package config
+
+from apm_sdk import api.trace.*
+from apm_sdk import api.metric.*
+from apm_sdk import api.*
+from apm_sdk import api.trace.enums.*
+from apm_sdk import exporter.*
+from apm_sdk import sdk.common.config.*
+from apm_sdk import sdk.resource.SdkResource
+from apm_sdk import sdk.common.log.*
+from apm_sdk import sdk.trace.*
+from apm_sdk import sdk.trace.samplers.*
+from apm_sdk import sdk.*
+from std import log.LogLevel
+from std import collection.{HashMap, ArrayList}
+from std import sync.sleep
+from std import time.{Duration, DurationExtension}
+from net import http.HttpHeaders
+from apm_sdk import sdk.metric.*
+from apm_sdk import exporter.metric.*
+from apm_sdk import api.resource.Attributes
+
+public class TelemetryConfig {
+    private static let OPEN_TELEMETRY: OpenTelemetry
+    static init() {
+        //声明resource
+        let resouce = SdkResource.create(schemaUrl: "http://localhost/")
+        //声明Metric输出
+        let metricExporter = MetricFileExporter.create(resouce)
+
+        let config = CommonConfig.builder().rate(true).maxDirectory(30).filePrefix("./apm").build()
+        //声明Metric执行器
+        let reader = MetricReader.builder(metricExporter).build()
+
+        let meterProvider = MeterProvider.builder().setReader(reader).build()
+
+        //声明Tracer输出
+        let tracerExporter = TraceFileExporter.builder(resouce).build()
+        //手动指定采样器采样频率，默认0.1即10%采样
+        let rate = 0.2
+        //声明Tracer执行器
+        let tracerProvider = TracerProvider.builder().addProcessor(
+            BatchProcessor.builder(tracerExporter, meterProvider).build()).setConfig(config).setSampler(
+            GloabalRatioBasedSampler.create(rate)).build()
+
+        OPEN_TELEMETRY = OpenTelemetry.builder().meterProvider(meterProvider).tracerProvider(tracerProvider).
+            build()
+    }
+    public static prop openTelemetry: OpenTelemetry {
+        get() {
+            return OPEN_TELEMETRY
+        }
+    }
+}

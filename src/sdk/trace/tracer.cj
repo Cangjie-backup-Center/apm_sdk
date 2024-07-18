@@ -1,0 +1,133 @@
+/**
+ * Copyright 2024 Beijing Baolande Software Corporation
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *    http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ *
+ * Runtime Library Exception to the Apache 2.0 License:
+ *
+ * As an exception, if you use this Software to compile your source code and
+ * portions of this Software are embedded into the binary product as a result,
+ * you may redistribute such product without providing attribution as would
+ * otherwise be required by Sections 4(a), 4(b) and 4(d) of the License.
+ */
+
+package sdk.trace
+
+from std import collection.*
+import sdk.common.util.*
+from serialization import serialization.*
+from encoding import json.*
+import api.trace.{ITracer, Stack}
+import api.trace.ISpanBuilder
+
+public class Tracer <: ITracer & Serializable<ITracer> {
+    private let id: String
+    private let rate: String
+    private let version: String
+    protected let segmentId: String
+    private var parentId: String
+    protected prop traceKind: String {
+        get() {
+            "apm"
+        }
+    }
+    private var tracestate: HashMap<String, String>
+    public let spans: ArrayList<ISpan> = ArrayList<ISpan>()
+    private let processId: String = CommonUtils.processId()
+    private let stackList = ArrayList<Stack>()
+    public prop stackListProp: ArrayList<Stack> {
+        get() {
+            return stackList
+        }
+    }
+    private let threadId: String = Thread.currentThread.id.toString()
+    private let tags: HashMap<String, String> = HashMap<String, String>()
+    private static let logger = ApmLogger("sdk.trace.Tracer")
+    private let processors: ArrayList<IProcessor>
+    private let sampler: ISampler
+    public init(version: String, rate: String, sharedState: TracerSharedState) {
+        this(
+            version,
+            CommonUtils.globale32Id(),
+            CommonUtils.empty16Id(),
+            rate,
+            HashMap<String, String>(),
+            sharedState
+        )
+    }
+    public init(
+        version: String,
+        id: String,
+        parentId: String,
+        rate: String,
+        tracestate: HashMap<String, String>,
+        sharedState: TracerSharedState
+    ) {
+        //赋值traceId
+        this.id = id
+        //自动生成segmentId
+        this.segmentId = CommonUtils.globale32Id()
+        this.rate = rate
+        this.version = version
+        this.parentId = parentId
+        this.tracestate = tracestate
+        this.processors = sharedState.getProcessors()
+        this.sampler = sharedState.getSampler()
+        TraceHolder.set(this)
+    }
+    public override func spanBuilder(operation: String): ISpanBuilder {
+        //不能在构造函数内设置，避免初始化trace跟启动span线程不一样
+        let traceparent: Array<String> = [this.version, this.id, this.parentId, this.rate]
+        return SpanBuilder(operation, segmentId, spans, this.tracestate, traceparent, this.sampler)
+    }
+    public override func serialize(): DataModel {
+        return DataModelStruct().add(field<String>("traceId", this.id)).add(field<String>("traceKind", this.traceKind)).
+            add(field<String>("segmentId", this.segmentId)).add(field<ArrayList<ISpan>>("spans", this.spans)).add(
+            field<ArrayList<Stack>>("stackList", this.stackList))
+    }
+    public static func deserialize(dm: DataModel): ITracer {
+        let dms = match (dm) {
+            case data: DataModelStruct => data
+            case _ => throw Exception("this data is not DataModelStruct")
+        }
+        //todo：从dms内解析数值并赋值
+        return Option<ITracer>.None.getOrThrow()
+    }
+    public override func toString() {
+        return this.serialize().toJson().toString()
+    }
+    public override func spanList(): ArrayList<ISpan> {
+        return this.spans
+    }
+    protected static func current() {
+        return TraceHolder.tracer
+    }
+    public func finish() {
+        //清除context
+        Context.finish()
+        //清除segment
+        TraceHolder.removeTrace()
+        if (this.spans.isEmpty()) {
+            return
+        }
+        logger.debug(
+            "#######################trace size[${this.spans.size}] finish,stack=${stackList.size}.#######################"
+        )
+        for (processor in processors) {
+            //记录入process结果
+            logger.debug("processor [${processor.toString()}] exec start")
+            let process = processor.process(this)
+            logger.debug("processor [${processor.toString()}] exec over [${process}]")
+        }
+    }
+}

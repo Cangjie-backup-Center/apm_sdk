@@ -1,0 +1,223 @@
+/**
+ * Copyright 2024 Beijing Baolande Software Corporation
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *    http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ *
+ * Runtime Library Exception to the Apache 2.0 License:
+ *
+ * As an exception, if you use this Software to compile your source code and
+ * portions of this Software are embedded into the binary product as a result,
+ * you may redistribute such product without providing attribution as would
+ * otherwise be required by Sections 4(a), 4(b) and 4(d) of the License.
+ */
+
+package sdk.common.util
+
+from std import sync.*
+from std import convert.*
+from std import collection.*
+from encoding import hex.toHexString
+from std import time.*
+from std import os.posix.getpid
+from std import log.LogLevel
+from std import os.getEnv
+from crypto import crypto.SecureRandom
+from std import fs.*
+from std import io.{OutputStream, StringWriter}
+from std import collection.concurrent.ConcurrentHashMap
+
+public open class CommonUtils {
+    private static let START: Int32 = 100000
+    private static let RANDOM_LENGTH: Int64 = 10
+    private static let RANDOM_MAX: UInt64 = 9999999999
+    private static let END: Int32 = 999999
+    private static let TRACE_ATOMIC: AtomicInt32
+    private static let SPAN_ATOMIC: AtomicInt32
+    private static let RANDOM: SecureRandom
+    private static let IP_ADDRESS: String
+    private static let ADDRESS_ENV: String = "IP_ADDRESS"
+    static init() {
+        RANDOM = SecureRandom()
+        IP_ADDRESS = systemIp()
+        TRACE_ATOMIC = AtomicInt32(START)
+        SPAN_ATOMIC = AtomicInt32(START)
+    }
+    /*
+     * 获取32位ID
+       @param ip IP 地址
+     */
+    public static func globale32Id(): String {
+        if (IP_ADDRESS.size <= 0) {
+            return Option<String>.None.getOrThrow()
+        }
+        let builder: StringBuilder = StringBuilder(4)
+        let ips: Array<String> = IP_ADDRESS.split(".")
+        let byteIp: ArrayList<Byte> = ArrayList<Byte>()
+        for (ip in ips) {
+            byteIp.append(UInt8.parse(ip))
+        }
+        //ip16进制值,8位
+        builder.append(toHexString(byteIp.toArray()));
+        //13位
+        builder.append(timestamp());
+        //6位
+        builder.append(nextNumber(TRACE_ATOMIC, START, END));
+        //5位
+        var pid: String = processId();
+        if (pid.size < 5) {
+            for (i in (0..(5 - pid.size))) {
+                pid += "x"
+            }
+        } else if (pid.size > 5) {
+            pid = pid[0..5]
+        }
+
+        builder.append(pid);
+        return builder.toString()
+    }
+    public static func empty16Id(): String {
+        return "0000000000000000"
+    }
+    /*
+     * 获取16位ID
+     */
+    public static func globale16Id(): String {
+        let builder: StringBuilder = StringBuilder(2)
+        var value = RANDOM.nextUInt64(RANDOM_MAX).toString()
+        if (value.size < RANDOM_LENGTH) {
+            var suffix = ""
+            for (i in 0..RANDOM_LENGTH - value.size) {
+                suffix += "0"
+            }
+            value = value + suffix
+        }
+        //10位
+        builder.append(value);
+        //6位
+        builder.append(nextNumber(SPAN_ATOMIC, START, END));
+        return builder.toString()
+    }
+    /* 
+       进程ID
+     */
+    public static func processId(): String {
+        return getpid().toString();
+    }
+    /* 
+       下一个自增编号
+     */
+    public static func nextNumber(atomic: AtomicInt32, start: Int32, end: Int32): Int32 {
+        atomic.compareAndSwap(end + 1, start);
+        return atomic.fetchAdd(1);
+    }
+    /* 
+       纳秒时间字符串
+     */
+    public static func nano(duration: Duration): String {
+        var format = "yyyy-MM-dd HH:mm:ss.SSS"
+        return DateTime.fromUnixTimeStamp(duration).inTimeZone(TimeZone.Local).toString(format)
+    }
+    /* 
+       当前时间字符串
+     */
+    public static func date(format: String): String {
+        let duration = DateTime.now().toUnixTimeStamp()
+        return DateTime.fromUnixTimeStamp(duration).inTimeZone(TimeZone.Local).toString(format)
+    }
+    /* 
+       当前时间戳
+     */
+    public static func unixTimeStamp(): Duration {
+        return DateTime.now().toUnixTimeStamp()
+    }
+    /* 
+       当前时间戳(秒)
+     */
+    public static func timestampSeconds(): Int64 {
+        return DateTime.now().toUnixTimeStamp().toSeconds()
+    }
+    /* 
+       当前时间戳(豪秒)
+     */
+    public static func timestamp(): Int64 {
+        return DateTime.now().toUnixTimeStamp().toMilliseconds()
+    }
+    /* 
+       当前时间戳(纳秒)
+     */
+    public static func nano(): Int64 {
+        return DateTime.now().toUnixTimeStamp().toNanoseconds()
+    }
+    public static func join(array: Array<String>, split!: String = "-"): String {
+        let builder = StringBuilder()
+        for (x in (0..array.size)) {
+            builder.append(array[x])
+            if (x != array.size - 1) {
+                builder.append(split)
+            }
+        }
+        return builder.toString()
+    }
+
+    public static func join(map: HashMap<String, String>, split!: String = ","): String {
+        let builder = StringBuilder()
+        var len = 0
+        for ((k, v) in map) {
+            len++
+            builder.append(k)
+            builder.append("=")
+            builder.append(v)
+            if (len < map.size) {
+                builder.append(split)
+            }
+        }
+        return builder.toString()
+    }
+
+    public static func generateTraceKey(traces: Array<StackTraceElement>, index: Int64): String {
+        return "${traces[index].declaringClass}.${traces[index].methodName}"
+    }
+
+    public static func max(v: ArrayList<Int32>): Int32 {
+        if (v.size <= 0) {
+            return 0
+        }
+        var max = v[0]
+        for (i in 0..v.size) {
+            if (v[i] > max) {
+                max = v[i]
+            }
+        }
+        return max
+    }
+    public static func systemIp() {
+        if (let Some(v) <- getEnv(ADDRESS_ENV)) {
+            return v
+        }
+        let builder: StringBuilder = StringBuilder(4)
+        for (x in 0..4) {
+            builder.append(RANDOM.nextUInt16(256))
+            if (x < 3) {
+                builder.append(".")
+            }
+        }
+        return builder.toString()
+    }
+    public static func toJson(json: String): Option<JsonValue> {
+        try {
+            return JsonValue.fromStr(json)
+        } catch (e: JsonException) {
+            return None
+        }
+    }
+}

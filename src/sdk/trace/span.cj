@@ -1,0 +1,294 @@
+/**
+ * Copyright 2024 Beijing Baolande Software Corporation
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *    http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ *
+ * Runtime Library Exception to the Apache 2.0 License:
+ *
+ * As an exception, if you use this Software to compile your source code and
+ * portions of this Software are embedded into the binary product as a result,
+ * you may redistribute such product without providing attribution as would
+ * otherwise be required by Sections 4(a), 4(b) and 4(d) of the License.
+ */
+
+package sdk.trace
+
+from std import collection.*
+import sdk.common.util.CommonUtils
+import sdk.common.log.ApmLogger
+import sdk.trace.span.*
+from serialization import serialization.*
+from encoding import json.*
+from std import sync.*
+import api.trace.{ISpan, IScope, TraceHolder}
+import api.trace.enums.*
+import api.resource.Attributes
+from std import time.{Duration, DurationExtension}
+
+public class Span <: ISpan {
+    private var spanType: SpanType = SpanType.LOCAL
+    private let operation: String
+    private var startTime: Duration = 0 * Duration.second
+    private var endTime: Duration = 0 * Duration.second
+    private var statusCode: SpanStatus
+    private var statusMsg: String
+    private let spanContext: SpanContext
+    private var parentSpan: ?ISpan = None
+    public var parentId: String
+    protected var sequence: Int32 = 0
+    private var indent: Int32 = 0
+    private let spans: ArrayList<ISpan>
+    private let events: ArrayList<Event> = ArrayList<Event>()
+    private var kind: SpanKind
+    private let links: ArrayList<Link>
+    private let tags: Attributes
+    public static let logger = ApmLogger("sdk.trace.Span")
+    private let config: CommonConfig
+    private let scope = Scope.getInstance();
+    //声明上报的span对象
+    public init(
+        spanContext: SpanContext,
+        operation: String,
+        spans: ArrayList<ISpan>,
+        parentId: String,
+        links: ArrayList<Link>,
+        kind: SpanKind,
+        tags: Attributes
+    ) {
+        this.operation = operation
+        this.statusCode = SpanStatus.UNSET
+        this.statusMsg = "success"
+        this.spans = spans
+        this.parentId = parentId
+        this.spanContext = spanContext
+        this.links = links
+        this.kind = kind
+        this.tags = tags
+        config = CommonConfig.getInstance()
+        TraceHolder.set(this)
+    }
+    public override func makeCurrent(): IScope {
+        let segmentId = this.getSpanContext().getSegmentId()
+        let context = Context.current()
+        let traceparent: Array<String> = context.getTraceparent();
+        //调用顺序+1
+        var num = scope.fetchSequence(segmentId)
+        if (let Some(v) <- scope.getMetaSpan()) {
+            this.parentSpan = v
+        }
+        scope.setMetaSpan(this)
+        if (num <= 0) {
+            //首次进来不处理parentId，为默认赋值
+            //赋值context的traceparent parent赋值为当前SpanId
+            traceparent.set(2, spanContext.getSpanId())
+            context.setTraceparent(traceparent)
+        } else {
+            if (this.parentSpan.isNone()) {
+                //parentId重置
+                traceparent.set(2, CommonUtils.empty16Id())
+            } else {
+                let span = (this.parentSpan.getOrThrow() as ISpan).getOrThrow()
+                traceparent.set(2, span.getSpanContext().getSpanId())
+                logger.debug("scope not none , auto set parent ${span.getSpanContext().getSpanId()}.")
+            }
+            context.setTraceparent(traceparent)
+            this.setParent(context)
+        }
+        //调用栈+1
+        scope.fetchIndent(segmentId)
+        this.sequence = num + 1
+        //统计每个span内务业务逻辑开始执行的时间（判定其是否执行超时）
+        Consts.SPAN_TIMESTAP.get(segmentId).getOrThrow().put(this.sequence, CommonUtils.timestamp())
+        return scope
+    }
+
+    public override func setStatus(code: SpanStatus, msg: String): ISpan {
+        this.statusCode = code
+        this.statusMsg = msg
+        return this
+    }
+
+    public override func getSpanContext(): SpanContext {
+        return this.spanContext;
+    }
+    public override func getParentId(): String {
+        return this.parentId;
+    }
+    private func setParent(context: Context) {
+        Context.set(context)
+        this.parentId = context.getParentId()
+        //实时刷新当前span
+        TraceHolder.set(this)
+    }
+
+    public override func addAttribute(key: String, value: String): ISpan {
+        this.tags.addString(key, value)
+        return this
+    }
+    public override func addAttribute(key: String, value: Float64): ISpan {
+        this.tags.addFloat(key, value)
+        return this
+    }
+    public override func addAttribute(key: String, value: Int64): ISpan {
+        this.tags.addInt(key, value)
+        return this
+    }
+    public override func addAttribute(key: String, value: Bool): ISpan {
+        this.tags.addBool(key, value)
+        return this
+    }
+    public override func addAttribute(key: SemanticAttributes, value: String): ISpan {
+        this.addAttribute(key.value(), value)
+        return this
+    }
+    public override func addEvent(name: String): ISpan {
+        this.events.append(Event(name))
+        return this
+    }
+    public override func addEvent(name: String, tags: Attributes): ISpan {
+        this.events.append(Event(name, tags))
+        return this
+    }
+    public override func end(): Unit {
+        let segmentId = this.getSpanContext().getSegmentId()
+        this.endTime = CommonUtils.unixTimeStamp()
+        if (this.statusCode.value() != SpanStatus.ERROR.value()) {
+            this.statusCode = SpanStatus.OK
+        }
+        //组装Span对象，添加至trace中
+        spans.append(this)
+        //方法出栈处理，调用层级赋值
+        this.indent = Scope.getIndent(segmentId)
+        Consts.SPAN_TYPE.putIfAbsent(segmentId, this.indent)
+        let stackList = TraceHolder.tracer.stackListProp
+        //最多在一个segment周期内采集stack的次数
+        if (stackList.size < config.maxStackProp) {
+            //业务方法执行耗时,单位毫秒
+            let time = CommonUtils.timestamp() -
+                Consts.SPAN_TIMESTAP.get(segmentId).getOrThrow().get(this.sequence).getOrThrow()
+            if (time > config.stackTimeoutProp) {
+                stackList.append(Stack.create(Exception()))
+                logger.debug("&&&&&&&& this span ${this.spanContext.getSpanId()} processed time=${time}ms &&&&&&&&")
+            }
+        }
+        //方法出栈重新赋值mateSpan
+        if (let Some(v) <- this.parentSpan) {
+            scope.setMetaSpan(v)
+        }
+        if (this.sequence == 1) {
+            logger.debug(
+                "clean resource start segmentId=${segmentId}.spanId=${this.spanContext.getSpanId()}.spans=${this.spans.size}"
+            )
+            this.setSpanType(SpanType.ENTRY)
+            Scope.finish(segmentId)
+            //span结束清理span对象
+            TraceHolder.removeSpan()
+            //每个segment生命周期完成上报后重置spans
+            //this.spans.clear()
+            logger.debug("clean resource success")
+        }
+    }
+
+    public override func serialize(): DataModel {
+        let segmentId = this.getSpanContext().getSegmentId()
+        if (Consts.SPAN_TYPE.get(segmentId) == this.indent) {
+            this.setSpanType(SpanType.EXTSI)
+        }
+        return DataModelStruct().add(field<String>("spanId", this.spanContext.getSpanId())).add(
+            field<String>("parentSpanId", this.parentId)).add(field<Int32>("indent", this.indent)).add(
+            field<Int32>("sequence", this.sequence)).add(field<ArrayList<Link>>("links", this.links)).add(
+            field<String>("statusCode", this.statusCode.value())).add(field<String>("spanType", this.spanType.value())).
+            add(field<String>("kind", this.kind.value())).add(field<String>("statusMsg", this.statusMsg)).add(
+            field<String>("operation", this.operation)).add(field<Int64>("startTime", this.startTime.toMilliseconds())).
+            add(field<Int64>("endTime", this.endTime.toMilliseconds())).add(
+            field<ArrayList<Event>>("events", this.events)).add(field<Attributes>("tags", this.tags))
+    }
+    public static func deserialize(dm: DataModel): ISpan {
+        let dms = match (dm) {
+            case data: DataModelStruct => data
+            case _ => throw Exception("this data is not DataModelStruct")
+        }
+        String.deserialize(dms.get("spanId"))
+        //todo：从dms内解析数值并赋值
+        return Option<ISpan>.None.getOrThrow()
+    }
+    public override func toString(): String {
+        return this.serialize().toJson().toString()
+    }
+    public override func recordException(ex: Exception): ISpan {
+        this.addAttribute(SemanticAttributes.EXCEPTION_MESSAGE, ex.message).addAttribute(
+            SemanticAttributes.EXCEPTION_STACKTRACE, Stack.create(ex).stack)
+        this.setStatus(SpanStatus.ERROR, ex.toString())
+        return this
+    }
+    public override func setSpanType(spanType: SpanType): ISpan {
+        this.spanType = spanType
+        return this
+    }
+    protected func setStartTime(startTime: Duration): ISpan {
+        this.startTime = startTime
+        return this
+    }
+    public override func toSpanData(): ISpanData {
+        return SpanData(
+            this.operation,
+            this.kind,
+            this.spanContext,
+            this.parentId,
+            this.startTime,
+            this.endTime,
+            this.tags,
+            this.events,
+            this.links,
+            this.statusCode,
+            this.statusMsg
+        )
+    }
+}
+
+public class PropagatedSpan <: ISpan {
+    protected var sequence: Int32 = 0
+    private let spanContext: SpanContext
+    public init(spanContext: SpanContext) {
+        this.spanContext = spanContext
+        TraceHolder.set(this)
+    }
+    public static func create(spanContext: SpanContext): ISpan {
+        PropagatedSpan(spanContext)
+    }
+    public override func toString(): String {
+        return "[sampler PASS this trace and span]"
+    }
+    public override func getSpanContext(): SpanContext {
+        return this.spanContext
+    }
+    public override func getParentId(): String {
+        return "None"
+    }
+    public override func makeCurrent(): IScope {
+        let scope = Scope.getInstance()
+        let segmentId = this.getSpanContext().getSegmentId()
+        var num = scope.fetchSequence(segmentId)
+        this.sequence = num + 1
+        return scope
+    }
+    public override func end(): Unit {
+        let segmentId = this.getSpanContext().getSegmentId()
+        if (this.sequence == 1) {
+            Scope.finish(segmentId)
+        }
+    }
+    public override func toSpanData(): ISpanData {
+        return EmptySpanData.instance()
+    }
+}
