@@ -1,0 +1,19 @@
+[dependencies]
+
+[package]
+  cjc-version = "0.50.3"
+  compile-option = "-g -o0 -Woff all --diagnostic-format=noColor"
+  description = "Silo is a develop framework for cangjie lang,provide IoC、AOP、Web MVC ability to developers"
+  link-option = ""
+  name = "silo_example_2023"
+  output-type = "executable"
+  src-dir = "src"
+  target-dir = ""
+  version = "1.0.0"
+  package-configuration = {}
+
+[target]
+  [target.x86_64-w64-mingw32]
+    [target.x86_64-w64-mingw32.bin-dependencies]
+      path-option = ["../../build/release/apm_sdk", "libs/antlr4", "libs/benchmark", "libs/cangjie_spirit", "libs/cax_rs", "libs/cjbasket", "libs/cjweb", "libs/cjwebx", "libs/commons_cache", "libs/commons_collection", "libs/commons_configuration", "libs/commons_io", "libs/commons_json", "libs/commons_lang", "libs/crystal", "libs/dslcore", "libs/flowable", "libs/haichuanBooter", "libs/ognl4cj", "libs/opengauss", "libs/rest_cjhttp", "libs/rest_cjweb", "libs/rest_common", "libs/rest_client", "libs/rest_server", "libs/silo_aop", "libs/silo_aot", "libs/silo_cdbc", "libs/silo_core", "libs/silo_ext", "libs/silo_seeds", "libs/silo_spirit", "libs/silo_tx", "libs/silo_woods", "libs/spirit_reactive", "libs/turboRouter", "libs/wsapi4cj"]
+      [target.x86_64-w64-mingw32.bin-dependencies.package-option]

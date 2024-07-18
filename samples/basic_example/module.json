@@ -1,0 +1,25 @@
+{
+	"cjc_version": "0.50.3",
+	"organization": "BeiJing Baolande Software Corporation",
+	"name": "samples",
+	"description": "APM Cangjie SDK: samples",
+	"version": "1.0.0",
+	"dependencies": {},
+	"requires": {},
+	"dev_requires": {},
+	"package_requires": {
+		"path_option": [
+			"../../build/release/apm_sdk"
+		],
+		"package_option": {}
+	},
+	"foreign_requires": {},
+	"output_type": "executable",
+	"command_option": "-g -o0 -Woff all --diagnostic-format=noColor",
+	"condition_option": {},
+	"link_option": "",
+	"cross_compile_configuration": {},
+	"scripts": {},
+	"package_configuration": {},
+	"log_level":"trace"
+}

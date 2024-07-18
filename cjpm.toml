@@ -1,0 +1,12 @@
+[package]
+  cjc-version = "0.50.3"
+  compile-option = "-g -Woff all --diagnostic-format=noColor"
+  description = "APM Cangjie SDK Implementation"
+  link-option = ""
+  name = "apm_sdk"
+  output-type = "static"
+  src-dir = "src"
+  target-dir = "build"
+  version = "1.0.0"
+  package-configuration = {}
+  scripts = {}

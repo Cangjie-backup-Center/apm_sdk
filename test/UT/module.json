@@ -1,0 +1,24 @@
+{
+	"cjc_version": "0.50.3",
+	"organization": "BeiJing Baolande Software Corporation",
+	"name": "unit_test",
+	"description": "APM Cangjie SDK unit test",
+	"version": "1.0.0",
+	"dependencies": {},
+	"requires": {},
+	"dev_requires": {},
+	"package_requires": {
+		"path_option": [
+			"../../build/release/apm_sdk"
+		],
+		"package_option": {}
+	},
+	"foreign_requires": {},
+	"output_type": "static",
+	"command_option": "--diagnostic-format=noColor",
+	"condition_option": {},
+	"link_option": "",
+	"cross_compile_configuration": {},
+	"scripts": {},
+	"package_configuration": {}
+}

@@ -1,0 +1,19 @@
+[dependencies]
+
+[package]
+  cjc-version = "0.50.3"
+  compile-option = "-g -o0 -Woff all --diagnostic-format=noColor"
+  description = "APM Cangjie SDK: samples"
+  link-option = ""
+  name = "samples"
+  output-type = "executable"
+  src-dir = "src"
+  target-dir = ""
+  version = "1.0.0"
+  package-configuration = {}
+
+[target]
+  [target.x86_64-w64-mingw32]
+    [target.x86_64-w64-mingw32.bin-dependencies]
+      path-option = ["../../build/release/apm_sdk"]
+      [target.x86_64-w64-mingw32.bin-dependencies.package-option]

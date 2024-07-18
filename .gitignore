@@ -1,0 +1,13 @@
+**/.cache/
+**/.cached/
+**/.vscode/
+**/build/
+**/output/
+**/.cjpm-history
+**/module-lock.json
+**/cjpm.lock
+**/unittest/
+**/apm/
+**/*.macrocall
+**/.idea
+**/target
