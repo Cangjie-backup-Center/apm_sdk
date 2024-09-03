@@ -38,7 +38,7 @@ public class InterceptorApm <: Interceptor {
             }
         )
         request.setPathParams(Array<(String, String)>([("apm_start", CommonUtils.timestamp().toString())]))
-        TraceHolder.set(openTelemetry.getTracer())
+        TraceHolder.set(openTelemetry.getTracer("io.silo").build())
         return true
     }
 

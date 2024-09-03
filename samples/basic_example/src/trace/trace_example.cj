@@ -41,7 +41,7 @@ public class Trace {
     public init() {
         this.telemetry = TelemetryConfig.openTelemetry
         //实际场景中对对每次请求生成一个trace
-        this.tracer = telemetry.getTracer()
+        this.tracer = telemetry.getTracer("cangjie.library").build()
     }
 
     public func start() {
@@ -95,7 +95,7 @@ public class Trace {
         spawn {
              =>
             //该异步线程为一个新的segment span编号从0开始
-            let t = telemetry.getTracer(parentSpan)
+            let t = telemetry.getTracer(parentSpan).build()
             let span3 = t.spanBuilder("/three").startSpan()
             try (scope = span3.makeCurrent()) {
                 logger.info("3 span start.*****************")
@@ -111,7 +111,7 @@ public class Trace {
         spawn {
              =>
             //备注：全局变量会被多线程覆盖，子方法调用时慎用全局变量
-            tracer = telemetry.getTracer(span2)
+            tracer = telemetry.getTracer(span2).build()
             let span4 = tracer.spanBuilder("/four").startSpan()
             try (scope = span4.makeCurrent()) {
                 logger.info("4 span start.*****************")

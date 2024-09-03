@@ -24,7 +24,7 @@ public class TelemetryConfig {
     private static let OPEN_TELEMETRY: OpenTelemetry
     static init() {
         //声明resource
-        let resouce = SdkResource.create(schemaUrl: "http://localhost/")
+        let resouce = SdkResource.create(schemaUrl: "https://opentelemetry.io/schemas/1.27.0")
         //声明Metric输出
         let metricExporter = MetricFileExporter.create(resouce)
 

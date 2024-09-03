@@ -34,7 +34,7 @@ public class TraceMacros {
     public init() {
         this.telemetry = TelemetryConfig.openTelemetry
         //实际场景中对对每次请求生成一个trace
-        this.tracer = telemetry.getTracer()
+        this.tracer = telemetry.getTracer("cangjie.library").build()
         TraceHolder.set(tracer)
     }
     @ApmSpan["/root"]
