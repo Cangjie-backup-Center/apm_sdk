@@ -45,14 +45,14 @@ public class TestUtil {
         //声明resource
         let resouce = SdkResource.create()
         //声明Metric输出
-        let metricExporter = MetricExporter.create()
+        let metricExporter = MetricFileExporter.create(resouce)
         //声明Metric执行器
-        let meterProvider = MeterProvider.builder().setResource(resouce).setReader(
-            MetricReader.builder(metricExporter).build()).setConfig(CommonConfig.builder().build()).build()
+        let meterProvider = MeterProvider.builder().setReader(MetricReader.builder(metricExporter).build()).setConfig(
+            CommonConfig.builder().build()).build()
         //声明Tracer输出
-        let tracerExporter = FileExporter.builder().build()
+        let tracerExporter = TraceFileExporter.builder(resouce).build()
         //声明Tracer执行器
-        let tracerProvider = TracerProvider.builder().setResource(resouce).addProcessor(
+        let tracerProvider = TracerProvider.builder().addProcessor(
             BatchProcessor.builder(tracerExporter, meterProvider).build()).setConfig(
             CommonConfig.builder().rate(true).build()).setSampler(GloabalRatioBasedSampler.create(0.5)).build()
         return OpenTelemetry.builder().tracerProvider(tracerProvider).build()

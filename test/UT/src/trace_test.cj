@@ -45,7 +45,7 @@ public class TraceTest {
     }
     @TestCase
     public func sapnCrossThread(): Unit {
-        let tracer = ot.getTracer()
+        let tracer = ot.getTracer("test.cross.thread").build()
         let rootSpan = tracer.spanBuilder("/span").startSpan()
         try (scope = rootSpan.makeCurrent()) {
             println("process root.")
@@ -56,7 +56,7 @@ public class TraceTest {
         }
         spawn {
              =>
-            let t = ot.getTracer(rootSpan)
+            let t = ot.getTracer(rootSpan).build()
             let spawnSpan = t.spanBuilder("/spawn").startSpan()
             try (scope = spawnSpan.makeCurrent()) {
                 println("process spawn.")
@@ -89,7 +89,7 @@ public class TraceTest {
     @Bench
     public func nestedSpan(): Unit {
         for (x in 0..1) {
-            let tracer = ot.getTracer()
+            let tracer = ot.getTracer("test.nestd.span").build()
             let parentSpan = tracer.spanBuilder("/parent").startSpan()
             //创建父span
             try (scope = parentSpan.makeCurrent()) {
