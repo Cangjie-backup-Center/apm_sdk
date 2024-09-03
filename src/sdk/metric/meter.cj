@@ -34,9 +34,8 @@ import api.resource.Attributes
 import sdk.metric.aggregator.*
 
 public class Meter <: IMeter {
-    private let sharedState: MeterProviderSharedState
     public init(sharedState: MeterProviderSharedState) {
-        this.sharedState = sharedState
+        sharedStateGlobal = sharedState
     }
     /*
        counter累加
@@ -45,7 +44,7 @@ public class Meter <: IMeter {
         if (matches(name)) {
             throw UnsupportedException("instrument name [${name}] not valid")
         }
-        return LongCounter.builder(name).setSharedState(sharedState)
+        return LongCounter.builder(name)
     }
     /*
        up down 计数
@@ -54,7 +53,7 @@ public class Meter <: IMeter {
         if (matches(name)) {
             throw UnsupportedException("instrument name [${name}] not valid")
         }
-        return LongUpDownCounter.builder(name).setSharedState(sharedState)
+        return LongUpDownCounter.builder(name)
     }
     /*
        gauge瞬时
@@ -63,7 +62,7 @@ public class Meter <: IMeter {
         if (matches(name)) {
             throw UnsupportedException("instrument name [${name}] not valid")
         }
-        return DoubleGaugeBuilder(name).setSharedState(sharedState)
+        return DoubleGaugeBuilder(name)
     }
 
     /*
@@ -73,7 +72,7 @@ public class Meter <: IMeter {
         if (matches(name)) {
             throw UnsupportedException("instrument name [${name}] not valid")
         }
-        return DoubleHistogram.builder(name).setSharedState(sharedState)
+        return DoubleHistogram.builder(name)
     }
 }
 
@@ -91,8 +90,7 @@ public class DoubleUpDownCounterBuilder <: AbstractInstrumentBuilder<IDoubleUpDo
             super.description,
             super.unit,
             this.name,
-            AggregationTemporality.selector(super.instrumentType),
-            super.sharedState.getOrThrow()
+            AggregationTemporality.selector(super.instrumentType)
         )
     }
 }
@@ -103,10 +101,9 @@ public class DoubleUpDownCounter <: AbstractInstrument<CounterPointData<Float64>
         description: String,
         unit: String,
         name: String,
-        temporality: AggregationTemporality,
-        sharedState: MeterProviderSharedState
+        temporality: AggregationTemporality
     ) {
-        super(name, description, unit, MetricDataType.DOUBLE_SUM, this, temporality, DoubleSumAggregator(), sharedState)
+        super(name, description, unit, MetricDataType.DOUBLE_SUM, this, temporality, DoubleSumAggregator(), false)
     }
     public override func add(increment: Float64): Unit {
         this.add(increment, Attributes.default())
@@ -126,7 +123,7 @@ public class LongUpDownCounterBuilder <: AbstractInstrumentBuilder<ILongUpDownCo
         return this
     }
     public override func ofDoubles(): IDoubleUpDownCounterBuilder {
-        return DoubleUpDownCounterBuilder(name).setSharedState(super.sharedState.getOrThrow())
+        return DoubleUpDownCounterBuilder(name)
     }
 
     public override func build(): ILongUpDownCounter {
@@ -134,8 +131,7 @@ public class LongUpDownCounterBuilder <: AbstractInstrumentBuilder<ILongUpDownCo
             super.description,
             super.unit,
             this.name,
-            AggregationTemporality.selector(super.instrumentType),
-            super.sharedState.getOrThrow()
+            AggregationTemporality.selector(super.instrumentType)
         )
     }
 }
@@ -146,10 +142,9 @@ public class LongUpDownCounter <: AbstractInstrument<CounterPointData<Int64>> & 
         description: String,
         unit: String,
         name: String,
-        temporality: AggregationTemporality,
-        sharedState: MeterProviderSharedState
+        temporality: AggregationTemporality
     ) {
-        super(name, description, unit, MetricDataType.LONG_SUM, this, temporality, LongSumAggregator(), sharedState)
+        super(name, description, unit, MetricDataType.LONG_SUM, this, temporality, LongSumAggregator(), false)
     }
     public override func add(increment: Int64): Unit {
         this.add(increment, Attributes.default())
@@ -181,12 +176,11 @@ public class DoubleHistogramBuilder <: AbstractInstrumentBuilder<IDoubleHistogra
             super.unit,
             this.name,
             AggregationTemporality.selector(super.instrumentType),
-            super.boundaries,
-            super.sharedState.getOrThrow()
+            super.boundaries
         )
     }
     public override func ofLongs() {
-        return LongHistogramBuilder(name).setSharedState(super.sharedState.getOrThrow())
+        return LongHistogramBuilder(name)
     }
 }
 
@@ -209,11 +203,11 @@ public class LongHistogramBuilder <: AbstractInstrumentBuilder<ILongHistogramBui
             super.unit,
             this.name,
             AggregationTemporality.selector(super.instrumentType),
-            super.boundaries,
-            super.sharedState.getOrThrow()
+            super.boundaries
         )
     }
 }
+
 public class LongHistogram <: AbstractInstrument<HistogramPointData> & ILongHistogram {
     private static let logger = ApmLogger("sdk.metric.DoubleHistogram")
     public init(
@@ -221,8 +215,7 @@ public class LongHistogram <: AbstractInstrument<HistogramPointData> & ILongHist
         unit: String,
         name: String,
         temporality: AggregationTemporality,
-        boundaries: Array<Float64>,
-        sharedState: MeterProviderSharedState
+        boundaries: Array<Float64>
     ) {
         super(
             name,
@@ -232,7 +225,7 @@ public class LongHistogram <: AbstractInstrument<HistogramPointData> & ILongHist
             this,
             temporality,
             DoubleExplicitBucketHistogramAggregator(boundaries),
-            sharedState
+            false
         )
     }
     public override func record(value: Int64): Unit {
@@ -255,8 +248,7 @@ public class DoubleHistogram <: AbstractInstrument<HistogramPointData> & IDouble
         unit: String,
         name: String,
         temporality: AggregationTemporality,
-        boundaries: Array<Float64>,
-        sharedState: MeterProviderSharedState
+        boundaries: Array<Float64>
     ) {
         super(
             name,
@@ -266,7 +258,7 @@ public class DoubleHistogram <: AbstractInstrument<HistogramPointData> & IDouble
             this,
             temporality,
             DoubleExplicitBucketHistogramAggregator(boundaries),
-            sharedState
+            false
         )
     }
     public override func record(value: Float64): Unit {
@@ -296,7 +288,7 @@ public class LongCounterBuilder <: AbstractInstrumentBuilder<ILongCounterBuilder
     }
 
     public override func ofDoubles(): IDoubleCounterBuilder {
-        return DoubleCounterBuilder(name).setSharedState(super.sharedState.getOrThrow())
+        return DoubleCounterBuilder(name)
     }
 
     public override func build(): ILongCounter {
@@ -304,8 +296,7 @@ public class LongCounterBuilder <: AbstractInstrumentBuilder<ILongCounterBuilder
             super.description,
             super.unit,
             this.name,
-            AggregationTemporality.selector(super.instrumentType),
-            super.sharedState.getOrThrow()
+            AggregationTemporality.selector(super.instrumentType)
         )
     }
 }
@@ -316,10 +307,9 @@ public class LongCounter <: AbstractInstrument<CounterPointData<Int64>> & ILongC
         description: String,
         unit: String,
         name: String,
-        temporality: AggregationTemporality,
-        sharedState: MeterProviderSharedState
+        temporality: AggregationTemporality
     ) {
-        super(name, description, unit, MetricDataType.LONG_SUM, this, temporality, LongSumAggregator(), sharedState)
+        super(name, description, unit, MetricDataType.LONG_SUM, this, temporality, LongSumAggregator(), true)
     }
 
     public override func add(increment: Int64): Unit {
@@ -343,10 +333,9 @@ public class DoubleCounter <: AbstractInstrument<CounterPointData<Float64>> & ID
         description: String,
         unit: String,
         name: String,
-        temporality: AggregationTemporality,
-        sharedState: MeterProviderSharedState
+        temporality: AggregationTemporality
     ) {
-        super(name, description, unit, MetricDataType.DOUBLE_SUM, this, temporality, DoubleSumAggregator(), sharedState)
+        super(name, description, unit, MetricDataType.DOUBLE_SUM, this, temporality, DoubleSumAggregator(), true)
     }
 
     public override func add(increment: Float64): Unit {
@@ -391,8 +380,7 @@ public class DoubleCounterBuilder <: AbstractInstrumentBuilder<IDoubleCounterBui
             super.description,
             super.unit,
             this.name,
-            AggregationTemporality.selector(super.instrumentType),
-            super.sharedState.getOrThrow()
+            AggregationTemporality.selector(super.instrumentType)
         )
     }
 }
@@ -407,7 +395,7 @@ public class DoubleGaugeBuilder <: AbstractInstrumentBuilder<IDoubleGaugeBuilder
         return this
     }
     public override func ofLongs(): ILongGaugeBuilder {
-        return LongGaugeBuilder(this.name).setSharedState(super.sharedState.getOrThrow())
+        return LongGaugeBuilder(this.name)
     }
     public override func callback(measurement: (IAsyncLongMeasurement<Float64>) -> Unit): Unit {
         AsyncDoubleMeasurement(
@@ -415,8 +403,7 @@ public class DoubleGaugeBuilder <: AbstractInstrumentBuilder<IDoubleGaugeBuilder
             super.unit,
             name,
             measurement,
-            AggregationTemporality.selector(super.instrumentType),
-            super.sharedState.getOrThrow()
+            AggregationTemporality.selector(super.instrumentType)
         )
     }
 }
@@ -437,8 +424,7 @@ public class LongGaugeBuilder <: AbstractInstrumentBuilder<ILongGaugeBuilder> & 
             super.unit,
             this.name,
             measurement,
-            AggregationTemporality.selector(super.instrumentType),
-            super.sharedState.getOrThrow()
+            AggregationTemporality.selector(super.instrumentType)
         )
     }
 }
@@ -449,8 +435,7 @@ public class AsyncLongMeasurement <: LastValueInstrument<CounterPointData<Int64>
         unit: String,
         name: String,
         measurement: (IAsyncLongMeasurement<Int64>) -> Unit,
-        temporality: AggregationTemporality,
-        sharedState: MeterProviderSharedState
+        temporality: AggregationTemporality
     ) {
         super(
             name,
@@ -459,8 +444,7 @@ public class AsyncLongMeasurement <: LastValueInstrument<CounterPointData<Int64>
             MetricDataType.LONG_GAUGE,
             this,
             temporality,
-            LongLastValueAggregator(),
-            sharedState
+            LongLastValueAggregator()
         )
         super.callback(measurement, this)
     }
@@ -478,8 +462,7 @@ public class AsyncDoubleMeasurement <: LastValueInstrument<CounterPointData<Floa
         unit: String,
         name: String,
         measurement: (IAsyncLongMeasurement<Float64>) -> Unit,
-        temporality: AggregationTemporality,
-        sharedState: MeterProviderSharedState
+        temporality: AggregationTemporality
     ) {
         super(
             name,
@@ -488,8 +471,7 @@ public class AsyncDoubleMeasurement <: LastValueInstrument<CounterPointData<Floa
             MetricDataType.DOUBLE_GAUGE,
             this,
             temporality,
-            DoubleLastValueAggregator(),
-            sharedState
+            DoubleLastValueAggregator()
         )
         super.callback(measurement, this)
     }

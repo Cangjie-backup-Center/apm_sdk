@@ -26,7 +26,7 @@ package api.resource
 import api.resource.enums.*
 from std import collection.HashMap
 
-public interface IResource <: Serializable<IResource> {
+public interface IResource <: Serializable<IResource> & ToString {
     func attribute(attribute: Attributes): IResource
     func attribute(key: ResourceAttributes, value: String): IResource
     func attribute(key: String, value: String): IResource
@@ -40,5 +40,8 @@ public interface IResource <: Serializable<IResource> {
     }
     open func toJson(): JsonValue {
         return this.serialize().toJson()
+    }
+    open override func toString() {
+        return this.toJson().toString()
     }
 }

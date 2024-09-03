@@ -27,7 +27,7 @@ import api.metric.*
 import sdk.common.config.CommonConfig
 import exporter.metric.MetricReader
 import sdk.common.IClock
-import sdk.metric.state.MeterProviderSharedState
+import api.metric.state.MeterProviderSharedState
 import exporter.metric.MetricFileExporter
 
 public class MeterProvider <: AbstractMeterProvider {

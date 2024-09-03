@@ -28,23 +28,13 @@ from std import fs.*
 import sdk.common.util.CommonUtils
 import sdk.common.util.*
 import api.resource.IResource
+import api.metric.state.MeterProviderSharedState
 
 public class MetricFileExporter <: IMetricExporter {
     private static let logger = LoggerFactory.instance(name: "exporter.metric.MetricFileExporter")
-    private static let INITED = AtomicBool(false)
+    private let resource: IResource
     protected init(resource: IResource) {
-        if (!INITED.compareAndSwap(false, true)) {
-            return
-        }
-        //写入resource
-        FileUtils.rorate(
-            FileType.METRIC,
-            callback: {
-                writter =>
-                writter.writeln(resource.toJson())
-                writter.flush()
-            }
-        )
+        this.resource = resource
     }
     public override prop name: String {
         get() {
@@ -57,16 +47,37 @@ public class MetricFileExporter <: IMetricExporter {
             FileType.METRIC,
             callback: {
                 writter =>
-                writter.write('\n')
+                //上报指标
+                let root = JsonObject()
+                let scope = sharedStateGlobal.getOrThrow();
+                let resourceMetrics = JsonArray()
+                let resourceMetric = resource.toJson().asObject()
+                let scopeMetrics = JsonArray()
+
+                let scopeMetric = JsonObject()
+                if (let Some(v) <- scope.getScopeInfo().getSchemaUrl()) {
+                    scopeMetric.put("schemaUrl", JsonString(v))
+                }
+                scopeMetric.put("scope", scope.getScopeInfo().serialize().toJson())
+
+                scopeMetrics.add(scopeMetric)
+                let metricArray = JsonArray()
+                resourceMetric.put("scopeMetrics", scopeMetrics)
+
                 for ((k, v) in metrics) {
-                    //上报指标
                     let json = v.toJson().asObject()
                     //空指标过滤
                     if (json.size() > 0) {
-                        writter.writeln(json)
-                        writter.flush()
+                        metricArray.add(json)
                     }
                 }
+                scopeMetric.put("metrics", metricArray)
+
+                resourceMetrics.add(resourceMetric);
+
+                root.put("resourceMetrics", resourceMetrics)
+                writter.writeln(root)
+                writter.flush()
             }
         )
         true

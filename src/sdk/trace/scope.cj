@@ -35,7 +35,7 @@ public class Scope <: IScope {
     protected static let SAMPLER_FLAG = ThreadLocal<Bool>()
     protected static let SAMPLER_DATA_FLAG = ThreadLocal<Bool>()
     private static let INSTANCE = AtomicOptionReference<Scope>()
-    private static let logger = ApmLogger("sdk.trace.Scope")
+    private static let logger = LoggerFactory.instance(name: "sdk.trace.Scope")
     public static func getInstance(): IScope {
         var scope: ?Scope = INSTANCE.load()
         if (let Some(v) <- scope) {

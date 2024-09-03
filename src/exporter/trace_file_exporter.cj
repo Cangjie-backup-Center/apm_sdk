@@ -34,20 +34,9 @@ from std import convert.*
    通过文件存储trace
  */
 public class TraceFileExporter <: IExporter {
-    private static let INITED = AtomicBool(false)
+    private let resource: IResource
     protected init(resource: IResource) {
-        if (!INITED.compareAndSwap(false, true)) {
-            return
-        }
-        //写入resource
-        FileUtils.rorate(
-            FileType.TRACE,
-            callback: {
-                writter =>
-                writter.writeln(resource.toJson())
-                writter.flush()
-            }
-        )
+        this.resource = resource
     }
     public override prop name: String {
         get() {
@@ -60,11 +49,31 @@ public class TraceFileExporter <: IExporter {
             callback: {
                 writter => for (trace in traces) {
                     //上报trace
+                    let root = JsonObject()
+                    let resourceSpans = JsonArray()
+                    let resourceSpan = resource.toJson().asObject()
+                    let scopeSpans = JsonArray()
+
+                    let scopeSpan = JsonObject()
+                    if (let Some(v) <- trace.scopeInfo().getSchemaUrl()) {
+                        scopeSpan.put("schemaUrl", JsonString(v))
+                    }
+                    scopeSpan.put("scope", trace.scopeInfo().serialize().toJson())
+
+                    scopeSpans.add(scopeSpan)
+                    let spanArray = JsonArray()
+                    resourceSpan.put("scopeSpans", scopeSpans)
                     let spans = trace.spanList()
                     for (span in spans) {
-                        writter.writeln(span.toSpanData().toJson())
-                        writter.flush()
+                        spanArray.add(span.toSpanData().toJson())
                     }
+                    scopeSpan.put("spans", spanArray)
+
+                    resourceSpans.add(resourceSpan);
+
+                    root.put("resourceSpans", resourceSpans)
+                    writter.writeln(root)
+                    writter.flush()
                 }
             }
         )

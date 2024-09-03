@@ -44,8 +44,12 @@ public open class Event <: Serializable<Event> {
         this.tags = tags
     }
     public override func serialize(): DataModel {
-        return DataModelStruct().add(field<String>("name", this.name)).add(field<Attributes>("attributes", this.tags)).
-            add(field<String>("timestamp", CommonUtils.nano(this.time)))
+        let dm = DataModelStruct().add(field<String>("name", this.name)).add(
+            field<String>("timeUnixNano", CommonUtils.nanoString(this.time))).toJson().asObject()
+        if (tags.otSerialize().size() > 0) {
+            dm.put("attributes", this.tags.otSerialize())
+        }
+        return DataModel.fromJson(dm)
     }
     public static func deserialize(dm: DataModel): Event {
         let dms = match (dm) {

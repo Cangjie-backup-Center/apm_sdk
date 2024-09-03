@@ -23,11 +23,12 @@
 
 package api.trace
 
-import api.resource.IResource
+import api.resource.{IResource, InstrumentationScopeInfo}
 
 public interface ITracer <: ToString {
     func spanBuilder(operation: String): ISpanBuilder
     func spanList(): ArrayList<ISpan>
     func finish(): Unit
+    func scopeInfo(): InstrumentationScopeInfo
     prop stackListProp: ArrayList<Stack>
 }

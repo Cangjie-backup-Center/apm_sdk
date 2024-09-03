@@ -33,7 +33,7 @@ import api.trace.ITextMapPropagator
 import api.trace.ISpan
 
 public class W3CTraceContextPropagator <: ITextMapPropagator<Object> {
-    private static let logger = ApmLogger("sdk.trace.W3CTraceContextPropagator")
+    private static let logger = LoggerFactory.instance(name: "sdk.trace.W3CTraceContextPropagator")
     private static let INSTANCE = AtomicOptionReference<W3CTraceContextPropagator>()
     public static func getInstance(): ITextMapPropagator<Object> {
         var scope: Option<W3CTraceContextPropagator> = INSTANCE.load()

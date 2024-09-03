@@ -24,5 +24,7 @@
 package api.metric
 
 public interface IMeterBuilder {
+    func setScopeVersion(scopeVersion: String): Unit
+    func setSchemaUrl(schemaUrl: String): Unit
     func build(): IMeter
 }

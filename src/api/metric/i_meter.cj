@@ -23,15 +23,17 @@
 
 package api.metric
 
+import api.metric.state.MeterProviderSharedState
 from std import regex.*
 
+public var sharedStateGlobal: ?MeterProviderSharedState = None
 public interface IMeter {
     func counterBuilder(name: String): ILongCounterBuilder
 
     func gaugeBuilder(name: String): IDoubleGaugeBuilder
 
     func upDownCounterBuilder(name: String): ILongUpDownCounterBuilder
-    
+
     func histogramBuilder(name: String): IDoubleHistogramBuilder
 
     func matches(value: String): Bool {

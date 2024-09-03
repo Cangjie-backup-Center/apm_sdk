@@ -42,6 +42,6 @@ public class SystemClock <: IClock {
         return CommonUtils.nano()
     }
     public override func toString() {
-        return "SystemClock{}";
+        return now().toString()
     }
 }

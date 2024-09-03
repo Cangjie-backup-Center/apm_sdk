@@ -23,15 +23,24 @@
 
 package sdk.metric
 
+import api.resource.InstrumentationScopeInfo
+
 public class MeterBuilder <: IMeterBuilder {
-    private let scopeName: String
     private let meterProviderSharedState: MeterProviderSharedState
+    private let instrumentationScopeInfo: InstrumentationScopeInfo
     public init(scopeName: String, reader: AbstractMetricReader, meterProviderSharedState: MeterProviderSharedState) {
-        this.scopeName = scopeName
         this.meterProviderSharedState = meterProviderSharedState
+        this.instrumentationScopeInfo = InstrumentationScopeInfo(scopeName)
         reader.process()
     }
+    public override func setScopeVersion(scopeVersion: String) {
+        this.instrumentationScopeInfo.setVersion(scopeVersion)
+    }
+    public override func setSchemaUrl(schemaUrl: String) {
+        this.instrumentationScopeInfo.setSchemaUrl(schemaUrl)
+    }
     public func build(): IMeter {
+        this.meterProviderSharedState.setScopeInfo(this.instrumentationScopeInfo)
         return Meter(this.meterProviderSharedState)
     }
 }

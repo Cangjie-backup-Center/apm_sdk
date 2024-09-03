@@ -21,7 +21,7 @@
  * otherwise be required by Sections 4(a), 4(b) and 4(d) of the License.
  */
 
-package sdk.metric.enums
+package api.metric.enums
 
 public enum InstrumentType {
     | COUNTER
@@ -52,7 +52,7 @@ public enum InstrumentValueType {
 
 //聚合计算方式
 public enum AggregationTemporality {
-    DELTA | CUMULATIVE
+    UNSPECIFIED | DELTA | CUMULATIVE
 
     public static func selector(v: InstrumentType): AggregationTemporality {
         match (v) {
@@ -62,10 +62,11 @@ public enum AggregationTemporality {
             case GAUGE => return DELTA
         }
     }
-    public func value(): String {
+    public func value(): Int64 {
         match (this) {
-            case DELTA => return "DELTA"
-            case CUMULATIVE => return "CUMULATIVE"
+            case UNSPECIFIED => return 0
+            case DELTA => return 1
+            case CUMULATIVE => return 2
         }
     }
 }

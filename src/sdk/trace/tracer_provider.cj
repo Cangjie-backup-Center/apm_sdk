@@ -23,12 +23,11 @@
 
 package sdk.trace
 
-from std import log.*
 from std import convert.*
 from std import collection.concurrent.BlockingQueue
 import sdk.common.config.CommonConfig
 import sdk.trace.samplers.*
-import api.resource.IResource
+import api.resource.*
 import api.trace.ITracerProvider
 import api.trace.*
 import exporter.SimpleProcessor
@@ -38,37 +37,15 @@ public class TracerProvider <: ITracerProvider {
     private var config: CommonConfig
     //采样器
     private var sharedState: TracerSharedState
-    private static let VERSION = "00"
-    private static let logger = ApmLogger("sdk.trace.TracerProvider")
+    private static let logger = LoggerFactory.instance(name: "sdk.trace.TracerProvider")
     public init(config: CommonConfig, processors: ArrayList<IProcessor>, sampler: ISampler) {
         this.config = config
         this.sharedState = TracerSharedState(sampler, processors)
     }
-    public override func get(): ITracer {
-        var t: Tracer
-        if (let Some(x) <- Context.currentOption()) {
-            //tracer已经存在（跨进程/跨线程），赋值后传递
-            let traceparent: Array<String> = x.getTraceparent();
-            t = Tracer(
-                traceparent.get(0).getOrThrow(),
-                traceparent.get(1).getOrThrow(),
-                traceparent.get(2).getOrThrow(),
-                traceparent.get(3).getOrThrow(),
-                x.getTracestate(),
-                this.sharedState
-            )
-        } else {
-            //tracer不存在，赋默认值后传递
-            t = Tracer(VERSION, this.config.getRate(), this.sharedState)
-        }
-        //初始化Scope对象
-        Consts.INDENT.putIfAbsent(t.segmentId, AtomicInt32(0))
-        Consts.SEQUENCE.putIfAbsent(t.segmentId, AtomicInt32(0))
-
-        Consts.SPAN_TIMESTAP.put(t.segmentId, HashMap<Int32, Int64>())
-        return t;
+    public override func get(scopeName: String): ITracerBuilder {
+        return TraceBuilder(scopeName, this.config.getRate(), this.sharedState)
     }
-    public override func get(span: ISpan): ITracer {
+    public override func get(span: ISpan): ITracerBuilder {
         let spanContext = span.getSpanContext()
         let traceparent = spanContext.getTraceparent()
         traceparent.set(2, spanContext.getSpanId())
@@ -76,7 +53,7 @@ public class TracerProvider <: ITracerProvider {
         let context: Context = Context(traceparent, spanContext.getTracestate(), span)
         context.setTraceparent(traceparent)
         Context.set(context)
-        return this.get()
+        return this.get("apm.library")
     }
     /*
        结束全部processors
@@ -101,6 +78,42 @@ public class TracerProvider <: ITracerProvider {
         return TracerProviderBuilder()
     }
 }
+
+public class TraceBuilder <: ITracerBuilder {
+    private let rate: String
+    private var sharedState: TracerSharedState
+    private let instrumentationScopeInfo: InstrumentationScopeInfo
+    public init(scopeName: String, rate: String, sharedState: TracerSharedState) {
+        this.rate = rate
+        this.sharedState = sharedState
+        this.instrumentationScopeInfo = InstrumentationScopeInfo(scopeName)
+    }
+    public override func setScopeVersion(scopeVersion: String) {
+        this.instrumentationScopeInfo.setVersion(scopeVersion)
+    }
+    public override func setSchemaUrl(schemaUrl: String) {
+        this.instrumentationScopeInfo.setSchemaUrl(schemaUrl)
+    }
+    public override func build(): ITracer {
+        sharedState.setInstrumentationScopeInfo(this.instrumentationScopeInfo)
+        if (let Some(x) <- Context.currentOption()) {
+            //tracer已经存在（跨进程/跨线程），赋值后传递
+            let traceparent: Array<String> = x.getTraceparent();
+            return Tracer(
+                traceparent.get(0).getOrThrow(),
+                traceparent.get(1).getOrThrow(),
+                traceparent.get(2).getOrThrow(),
+                traceparent.get(3).getOrThrow(),
+                x.getTracestate(),
+                this.sharedState
+            )
+        } else {
+            //tracer不存在，赋默认值后传递
+            return Tracer("00", this.rate, this.sharedState)
+        }
+    }
+}
+
 public sealed class TracerProviderBuilder {
     private var sampler: ISampler = GloabalRatioBasedSampler.create(0.1)
     private var config = CommonConfig()

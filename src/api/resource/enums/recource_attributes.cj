@@ -24,7 +24,16 @@
 package api.resource.enums
 
 public enum ResourceAttributes {
-    BROWSER_BRANDS | BROWSER_PLATFORM | SERVICE_NAME | TELEMETRY_SDK_LANGUAGE | TELEMETRY_SDK_NAME | TELEMETRY_SDK_VERSION
+    BROWSER_BRANDS
+    | BROWSER_PLATFORM
+    | SERVICE_NAME
+    | SERVICE_VERSION
+    | SERVICE_INSTANCE_ID
+    | HOST_NAME
+    | PROCESS_PID
+    | TELEMETRY_SDK_LANGUAGE
+    | TELEMETRY_SDK_NAME
+    | TELEMETRY_SDK_VERSION
     | SOURCE
 
     public func value(): String {
@@ -32,6 +41,10 @@ public enum ResourceAttributes {
             case BROWSER_BRANDS => return "browser.brands"
             case BROWSER_PLATFORM => return "browser.platform"
             case SERVICE_NAME => return "service.name"
+            case SERVICE_VERSION => return "service.version"
+            case SERVICE_INSTANCE_ID => return "service.instance.id"
+            case HOST_NAME => return "host.name"
+            case PROCESS_PID => return "process.pid"
             case TELEMETRY_SDK_LANGUAGE => return "telemetry.sdk.language"
             case TELEMETRY_SDK_NAME => return "telemetry.sdk.name"
             case TELEMETRY_SDK_VERSION => return "telemetry.sdk.version"

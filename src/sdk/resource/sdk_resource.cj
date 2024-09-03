@@ -40,6 +40,7 @@ public class SdkResource <: IResource {
     static init() {
         ATTRIBUTES.addString(ResourceAttributes.SERVICE_NAME.value(), "unknown_service:cangjie")
         ATTRIBUTES.addString(ResourceAttributes.TELEMETRY_SDK_NAME.value(), "apm_sdk")
+        ATTRIBUTES.addString(ResourceAttributes.TELEMETRY_SDK_LANGUAGE.value(), "cangjie")
         ATTRIBUTES.addString(ResourceAttributes.TELEMETRY_SDK_VERSION.value(), "1.0.0")
         ATTRIBUTES.addString(ResourceAttributes.SOURCE.value(), "apm")
     }
@@ -62,13 +63,16 @@ public class SdkResource <: IResource {
     public override func getSchemaUrl(): String {
         return this.schemaUrl
     }
-    public static func create(schemaUrl!: String = "http://default.schema"): IResource {
+    public static func create(schemaUrl!: String = "https://opentelemetry.io/schemas/1.27.0"): IResource {
         return SdkResource(schemaUrl)
     }
-
     public override func serialize(): DataModel {
-        return DataModelStruct().add(field<String>("schemaUrl", this.schemaUrl)).add(
-            field<Attributes>("attributes", ATTRIBUTES))
+        let data = JsonObject()
+        data.put("schemaUrl", JsonString(this.schemaUrl))
+        let resource = JsonObject()
+        resource.put("attributes", ATTRIBUTES.otSerialize())
+        data.put("resource", resource)
+        return DataModel.fromJson(data)
     }
     public static func deserialize(dm: DataModel): IResource {
         let dms = match (dm) {

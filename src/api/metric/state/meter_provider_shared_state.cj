@@ -21,15 +21,17 @@
  * otherwise be required by Sections 4(a), 4(b) and 4(d) of the License.
  */
 
-package sdk.metric.state
+package api.metric.state
 
 import sdk.common.IClock
-import api.resource.IResource
+import api.resource.{IResource, InstrumentationScopeInfo}
 
 public abstract class MeterProviderSharedState {
     public static func create(startEpochNanos: Int64, clock: IClock): MeterProviderSharedState {
         return AutoValue_MeterProviderSharedState(startEpochNanos, clock)
     }
+    public func getScopeInfo(): InstrumentationScopeInfo
+    public func setScopeInfo(instrumentationScopeInfoGlobal: InstrumentationScopeInfo): Unit
     public func getClock(): IClock
     public func getStartEpochNanos(): Int64
 }
@@ -37,11 +39,17 @@ public abstract class MeterProviderSharedState {
 public class AutoValue_MeterProviderSharedState <: MeterProviderSharedState {
     private let startEpochNanos: Int64
     private let clock: IClock
+    public var instrumentationScopeInfoGlobal: ?InstrumentationScopeInfo = None
     public init(startEpochNanos: Int64, clock: IClock) {
         this.startEpochNanos = startEpochNanos
         this.clock = clock
     }
-
+    public func getScopeInfo(): InstrumentationScopeInfo {
+        return instrumentationScopeInfoGlobal.getOrThrow()
+    }
+    public func setScopeInfo(instrumentationScopeInfoGlobal: InstrumentationScopeInfo): Unit {
+        this.instrumentationScopeInfoGlobal = instrumentationScopeInfoGlobal
+    }
     public override func getClock(): IClock {
         return this.clock
     }

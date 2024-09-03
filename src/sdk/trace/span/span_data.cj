@@ -59,8 +59,8 @@ public class SpanData <: ISpanData & Serializable<SpanData> {
         this.kind = kind
         this.context = context
         this.parentId = parentId
-        this.startTime = CommonUtils.nano(startTime)
-        this.endTime = CommonUtils.nano(endTime)
+        this.startTime = CommonUtils.nanoString(startTime)
+        this.endTime = CommonUtils.nanoString(endTime)
         this.attributes = attributes
         this.events = events
         this.links = links
@@ -68,12 +68,20 @@ public class SpanData <: ISpanData & Serializable<SpanData> {
         this.statusMsg = statusMsg
     }
     public override func serialize(): DataModel {
-        return DataModelStruct().add(field<String>("name", this.name)).add(
-            field<String>("kind", this.kind.value())).add(field<SpanContext>("context", this.context)).add(
-            field<String>("parent_id", this.parentId)).add(field<String>("start_time", this.startTime)).add(
-            field<String>("end_time", this.endTime)).add(field<Attributes>("attributes", this.attributes)).add(
-            field<ArrayList<Event>>("events", this.events)).add(field<ArrayList<Link>>("links", this.links)).add(
-            field<String>("status_code", this.statusCode.value())).add(field<String>("status_msg", this.statusMsg))
+        let dm = DataModelStruct().add(field<String>("name", this.name)).add(field<Int64>("kind", this.kind.value())).
+            add(field<String>("traceId", this.context.getTraceId())).add(
+            field<String>("spanId", this.context.getSpanId())).add(field<String>("parentSpanId", this.parentId)).add(
+            field<String>("startTimeUnixNano", this.startTime)).add(field<String>("endTimeUnixNano", this.endTime)).add(
+            field<ArrayList<Event>>("events", this.events)).add(field<ArrayList<Link>>("links", this.links)).toJson().
+            asObject()
+        let status = JsonObject()
+        status.put("message", JsonString(this.statusMsg))
+        status.put("code", JsonInt(this.statusCode.value()))
+        dm.put("status", status)
+        if (attributes.otSerialize().size() > 0) {
+            dm.put("attributes", this.attributes.otSerialize())
+        }
+        return DataModel.fromJson(dm);
     }
     public static func deserialize(dm: DataModel): SpanData {
         let dms = match (dm) {
@@ -84,7 +92,7 @@ public class SpanData <: ISpanData & Serializable<SpanData> {
         //todo：从dms内解析数值并赋值
         return Option<SpanData>.None.getOrThrow()
     }
-    public override func toJson():JsonValue {
+    public override func toJson(): JsonValue {
         return this.serialize().toJson()
     }
 }

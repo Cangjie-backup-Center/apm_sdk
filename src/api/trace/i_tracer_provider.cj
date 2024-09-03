@@ -24,6 +24,12 @@
 package api.trace
 
 public interface ITracerProvider {
-    func get(): ITracer
-    func get(span: ISpan): ITracer
+    func get(scopeName: String): ITracerBuilder
+    func get(span: ISpan): ITracerBuilder
+}
+
+public interface ITracerBuilder {
+    func setScopeVersion(scopeVersion: String): Unit
+    func setSchemaUrl(schemaUrl: String): Unit
+    func build(): ITracer
 }

@@ -30,13 +30,25 @@ import api.trace.enums.SpanLink
 public open class Link <: Serializable<Link> {
     private let spanLink: SpanLink
     private let context: SpanContext
+    private var tags: Attributes = Attributes.default()
     public init(context: SpanContext, spanLink: SpanLink) {
         this.context = context
         this.spanLink = spanLink
     }
+    public init(context: SpanContext, spanLink: SpanLink, tags: Attributes) {
+        this.context = context
+        this.spanLink = spanLink
+        this.tags = tags
+    }
+
     public override func serialize(): DataModel {
-        return DataModelStruct().add(field<SpanContext>("context", this.context)).add(
-            field<String>("span_link", this.spanLink.value()))
+        let dm = DataModelStruct().add(field<String>("traceId", this.context.getTraceId())).add(
+            field<String>("spanId", this.context.getSpanId())).add(field<String>("span_link", this.spanLink.value())).
+            toJson().asObject()
+        if (tags.otSerialize().size() > 0) {
+            dm.put("attributes", this.tags.otSerialize())
+        }
+        return DataModel.fromJson(dm)
     }
     public static func deserialize(dm: DataModel): Link {
         let dms = match (dm) {

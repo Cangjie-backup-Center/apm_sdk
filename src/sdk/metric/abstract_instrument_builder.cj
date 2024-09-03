@@ -23,7 +23,7 @@
 
 package sdk.metric
 
-import sdk.metric.enums.*
+import api.metric.enums.*
 import sdk.common.util.CommonUtils
 import api.resource.Attributes
 from std import collection.concurrent.{ConcurrentHashMap, NonBlockingQueue}
@@ -34,17 +34,12 @@ public abstract class AbstractInstrumentBuilder<BuilderT> {
     protected let instrumentType: InstrumentType
     protected var description: String = ""
     protected var unit: String = ""
-    protected var sharedState: ?MeterProviderSharedState = None
     protected var boundaries: Array<Float64> = AdderUtil.DEFAULT_HISTOGRAM_BUCKET_BOUNDARIES
     public init(instrumentType: InstrumentType) {
         this.instrumentType = instrumentType
     }
     protected func getThis(): BuilderT
 
-    func setSharedState(sharedState: MeterProviderSharedState): BuilderT {
-        this.sharedState = sharedState
-        return this.getThis()
-    }
     public func setDescription(description: String): BuilderT {
         this.description = description
         return this.getThis()
@@ -54,6 +49,7 @@ public abstract class AbstractInstrumentBuilder<BuilderT> {
         return this.getThis()
     }
 }
+
 public open class LastValueInstrument<BuilderT, T> <: AbstractInstrument<BuilderT> where BuilderT <: PointData {
     protected let callbackList = ArrayList<((IAsyncLongMeasurement<T>) -> Unit, IAsyncLongMeasurement<T>)>()
 
@@ -64,10 +60,9 @@ public open class LastValueInstrument<BuilderT, T> <: AbstractInstrument<Builder
         dataType: MetricDataType,
         metric: MetricData,
         temporality: AggregationTemporality,
-        aggregator: Aggregator<BuilderT>,
-        sharedState: MeterProviderSharedState
+        aggregator: Aggregator<BuilderT>
     ) {
-        super(name, description, unit, dataType, metric, temporality, aggregator, sharedState)
+        super(name, description, unit, dataType, metric, temporality, aggregator, false)
     }
     protected override func collect(): Data {
         //执行异步回调，二次给handler赋值
@@ -80,15 +75,15 @@ public open class LastValueInstrument<BuilderT, T> <: AbstractInstrument<Builder
         callbackList.append((k, v))
     }
 }
+
 public open class AbstractInstrument<BuilderT> <: MetricData where BuilderT <: PointData {
-    private let temporality: AggregationTemporality
     protected let aggregator: Aggregator<BuilderT>
     protected let handlers: ConcurrentHashMap<Attributes, AggregatorHandle<BuilderT>>
     private let aggregatorHandlePool: NonBlockingQueue<AggregatorHandle<BuilderT>>
     private static let logger = ApmLogger("sdk.metric.AbstractInstrument")
     //每个Attributes分组内最大存储handler数量
     public let maxCardinality: Int64
-    private let sharedState: MeterProviderSharedState
+    private let sharedState: MeterProviderSharedState = sharedStateGlobal.getOrThrow()
     public init(
         name: String,
         description: String,
@@ -97,15 +92,13 @@ public open class AbstractInstrument<BuilderT> <: MetricData where BuilderT <: P
         metric: MetricData,
         temporality: AggregationTemporality,
         aggregator: Aggregator<BuilderT>,
-        sharedState: MeterProviderSharedState
+        monotonic: Bool
     ) {
-        super(name, description, unit, dataType)
-        this.temporality = temporality
+        super(name, description, unit, dataType, monotonic, temporality)
         this.aggregator = aggregator
         this.handlers = ConcurrentHashMap<Attributes, AggregatorHandle<BuilderT>>()
         this.aggregatorHandlePool = NonBlockingQueue<AggregatorHandle<BuilderT>>()
         this.maxCardinality = super.DEFAULT_MAX_CARDINALITY - 1
-        this.sharedState = sharedState
         AbstractMetricReader.put(name, metric)
     }
     protected func handler(tags: Attributes, calculateType!: ?CalculateType = None): AggregatorHandle<BuilderT> {
@@ -139,7 +132,7 @@ public open class AbstractInstrument<BuilderT> <: MetricData where BuilderT <: P
     protected open override func collect(): Data {
         // Grab aggregated points.
         let points = ArrayList<BuilderT>(handlers.size)
-        let reset = this.temporality.value() == AggregationTemporality.DELTA.value()
+        let reset = super.temporality.value() == AggregationTemporality.DELTA.value()
         var start = sharedState.getStartEpochNanos()
         //最后采集采集时间
         let lastCollectEpochNanos = sharedState.getClock().now()

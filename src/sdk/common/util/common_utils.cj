@@ -128,6 +128,14 @@ public open class CommonUtils {
         return DateTime.fromUnixTimeStamp(duration).inTimeZone(TimeZone.Local).toString(format)
     }
     /* 
+       纳秒时间字符串
+     */
+    public static func nanoString(duration: Duration): String {
+        var format = "yyyy-MM-dd HH:mm:ss.SSS"
+        return DateTime.fromUnixTimeStamp(duration).inTimeZone(TimeZone.Local).toUnixTimeStamp().toNanoseconds().
+            toString()
+    }
+    /* 
        当前时间字符串
      */
     public static func date(format: String): String {
@@ -158,6 +166,7 @@ public open class CommonUtils {
     public static func nano(): Int64 {
         return DateTime.now().toUnixTimeStamp().toNanoseconds()
     }
+
     public static func join(array: Array<String>, split!: String = "-"): String {
         let builder = StringBuilder()
         for (x in (0..array.size)) {

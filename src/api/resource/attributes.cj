@@ -125,6 +125,47 @@ public class Attributes <: Serializable<Attributes> & Hashable & Equatable<Attri
     public static func of(key: String, value: Bool) {
         return Attributes(key, value)
     }
+    public func otSerialize(): JsonArray {
+        let datas = JsonArray()
+        for ((k, v) in this.json.getFields()) {
+            match (v.kind()) {
+                case JsBool =>
+                    let data = JsonObject()
+                    data.put("key", JsonString(k))
+                    let value = JsonObject()
+                    value.put("boolValue", v.asBool())
+                    data.put("value", value)
+                    datas.add(data)
+                    continue
+                case JsFloat =>
+                    let data = JsonObject()
+                    data.put("key", JsonString(k))
+                    let value = JsonObject()
+                    value.put("doubleValue", v.asFloat())
+                    data.put("value", value)
+                    datas.add(data)
+                    continue
+                case JsInt =>
+                    let data = JsonObject()
+                    data.put("key", JsonString(k))
+                    let value = JsonObject()
+                    value.put("intValue", v.asInt())
+                    data.put("value", value)
+                    datas.add(data)
+                    continue
+                case JsString =>
+                    let data = JsonObject()
+                    data.put("key", JsonString(k))
+                    let value = JsonObject()
+                    value.put("stringValue", v.asString())
+                    data.put("value", value)
+                    datas.add(data)
+                    continue
+                case _ => print("none match.")
+            }
+        }
+        return datas
+    }
     public override func serialize(): DataModel {
         return DataModel.fromJson(json)
     }

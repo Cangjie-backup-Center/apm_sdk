@@ -34,6 +34,7 @@ public class Tracer <: ITracer & Serializable<ITracer> {
     private let id: String
     private let rate: String
     private let version: String
+    private let sampler: ISampler
     protected let segmentId: String
     private var parentId: String
     protected prop traceKind: String {
@@ -41,20 +42,21 @@ public class Tracer <: ITracer & Serializable<ITracer> {
             "apm"
         }
     }
-    private var tracestate: HashMap<String, String>
-    public let spans: ArrayList<ISpan> = ArrayList<ISpan>()
-    private let processId: String = CommonUtils.processId()
     private let stackList = ArrayList<Stack>()
     public prop stackListProp: ArrayList<Stack> {
         get() {
             return stackList
         }
     }
+    private let processors: ArrayList<IProcessor>
+    private var tracestate: HashMap<String, String>
+    public let spans: ArrayList<ISpan> = ArrayList<ISpan>()
+    private let processId: String = CommonUtils.processId()
+    private let instrumentationScopeInfo: InstrumentationScopeInfo
     private let threadId: String = Thread.currentThread.id.toString()
     private let tags: HashMap<String, String> = HashMap<String, String>()
-    private static let logger = ApmLogger("sdk.trace.Tracer")
-    private let processors: ArrayList<IProcessor>
-    private let sampler: ISampler
+    private static let logger = LoggerFactory.instance(name: "sdk.trace.Tracer")
+
     public init(version: String, rate: String, sharedState: TracerSharedState) {
         this(
             version,
@@ -81,9 +83,14 @@ public class Tracer <: ITracer & Serializable<ITracer> {
         this.version = version
         this.parentId = parentId
         this.tracestate = tracestate
-        this.processors = sharedState.getProcessors()
         this.sampler = sharedState.getSampler()
+        this.processors = sharedState.getProcessors()
+        this.instrumentationScopeInfo = sharedState.getInstrumentationScopeInfo()
         TraceHolder.set(this)
+        //初始化Scope对象
+        Consts.INDENT.putIfAbsent(segmentId, AtomicInt32(0))
+        Consts.SEQUENCE.putIfAbsent(segmentId, AtomicInt32(0))
+        Consts.SPAN_TIMESTAP.put(segmentId, HashMap<Int32, Int64>())
     }
     public override func spanBuilder(operation: String): ISpanBuilder {
         //不能在构造函数内设置，避免初始化trace跟启动span线程不一样
@@ -108,6 +115,9 @@ public class Tracer <: ITracer & Serializable<ITracer> {
     }
     public override func spanList(): ArrayList<ISpan> {
         return this.spans
+    }
+    public override func scopeInfo(): InstrumentationScopeInfo {
+        return this.instrumentationScopeInfo
     }
     protected static func current() {
         return TraceHolder.tracer

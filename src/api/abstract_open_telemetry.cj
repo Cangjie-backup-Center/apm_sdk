@@ -23,7 +23,7 @@
 
 package api
 
-import api.trace.{ITracerProvider, ITracer, ISpan, IContextPropagators}
+import api.trace.{ITracerProvider, ITracerBuilder, ISpan, IContextPropagators}
 import api.metric.{AbstractMeterProvider, IMeter}
 
 public abstract open class AbstractOpenTelemetry {
@@ -33,10 +33,10 @@ public abstract open class AbstractOpenTelemetry {
     public mut prop tracerProvider: ITracerProvider
 
     public func getPropagators(): IContextPropagators
-    public func getTracer(): ITracer {
-        return this.tracerProvider.get()
+    public func getTracer(scopeName: String): ITracerBuilder {
+        return this.tracerProvider.get(scopeName)
     }
-    public func getTracer(span: ISpan): ITracer {
+    public func getTracer(span: ISpan): ITracerBuilder {
         return this.tracerProvider.get(span)
     }
     public func getMeter(scopeName: String): IMeter {

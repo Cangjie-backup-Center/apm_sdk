@@ -25,7 +25,7 @@ package sdk.trace
 
 from std import collection.*
 import sdk.common.util.CommonUtils
-import sdk.common.log.ApmLogger
+import sdk.common.log.LoggerFactory
 import sdk.trace.span.*
 from serialization import serialization.*
 from encoding import json.*
@@ -52,7 +52,7 @@ public class Span <: ISpan {
     private var kind: SpanKind
     private let links: ArrayList<Link>
     private let tags: Attributes
-    public static let logger = ApmLogger("sdk.trace.Span")
+    public static let logger = LoggerFactory.instance(name: "sdk.trace.Span")
     private let config: CommonConfig
     private let scope = Scope.getInstance();
     //声明上报的span对象
@@ -207,8 +207,8 @@ public class Span <: ISpan {
         return DataModelStruct().add(field<String>("spanId", this.spanContext.getSpanId())).add(
             field<String>("parentSpanId", this.parentId)).add(field<Int32>("indent", this.indent)).add(
             field<Int32>("sequence", this.sequence)).add(field<ArrayList<Link>>("links", this.links)).add(
-            field<String>("statusCode", this.statusCode.value())).add(field<String>("spanType", this.spanType.value())).
-            add(field<String>("kind", this.kind.value())).add(field<String>("statusMsg", this.statusMsg)).add(
+            field<Int64>("statusCode", this.statusCode.value())).add(field<String>("spanType", this.spanType.value())).
+            add(field<Int64>("kind", this.kind.value())).add(field<String>("statusMsg", this.statusMsg)).add(
             field<String>("operation", this.operation)).add(field<Int64>("startTime", this.startTime.toMilliseconds())).
             add(field<Int64>("endTime", this.endTime.toMilliseconds())).add(
             field<ArrayList<Event>>("events", this.events)).add(field<Attributes>("tags", this.tags))

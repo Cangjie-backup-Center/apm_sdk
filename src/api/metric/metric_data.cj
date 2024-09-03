@@ -36,6 +36,7 @@ import sdk.common.util.CommonUtils
 import sdk.resource.*
 import sdk.common.consts.Consts
 from std import collection.ArrayList
+import api.metric.enums.*
 
 public class Data <: Serializable<Data> {
     protected let points: Object
@@ -56,18 +57,22 @@ public class Data <: Serializable<Data> {
         let dms = DataModelStruct()
         if (!Consts.IS_OT_EXPOTOR.get().getOrThrow() && points is ArrayList<HistogramPointData>) {
             dms.add(
-                field<ArrayList<HistogramPointData>>("points", (points as ArrayList<HistogramPointData>).getOrThrow()))
+                field<ArrayList<HistogramPointData>>(
+                    "dataPoints",
+                    (points as ArrayList<HistogramPointData>).getOrThrow()
+                )
+            )
         } else if (points is ArrayList<CounterPointData<Int64>>) {
             dms.add(
                 field<ArrayList<CounterPointData<Int64>>>(
-                    "points",
+                    "dataPoints",
                     (points as ArrayList<CounterPointData<Int64>>).getOrThrow()
                 )
             )
         } else if (points is ArrayList<CounterPointData<Float64>>) {
             dms.add(
                 field<ArrayList<CounterPointData<Float64>>>(
-                    "points",
+                    "dataPoints",
                     (points as ArrayList<CounterPointData<Float64>>).getOrThrow()
                 )
             )
@@ -102,18 +107,19 @@ public open class CounterPointData<T> <: PointData & Serializable<CounterPointDa
     }
     public override func serialize(): DataModel {
         let stuct = DataModelStruct()
+        if (value is Int64) {
+            stuct.add(field<Int64>("asInt", (value as Int64).getOrThrow()))
+        } else if (value is Float64) {
+            stuct.add(field<Float64>("asDouble", (value as Float64).getOrThrow()))
+        }
         if (Consts.IS_OT_EXPOTOR.get().getOrThrow()) {
             stuct.add(field<Int64>("timestap", super.startEpochNanos)).add(field<Attributes>("tags", this.attributes))
-        } else {
-            stuct.add(field<Int64>("startEpochNanos", super.startEpochNanos)).add(
-                field<Int64>("epochNanos", super.epochNanos)).add(field<Attributes>("attributes", this.attributes))
+            return stuct
         }
-        if (value is Int64) {
-            stuct.add(field<Int64>("value", (value as Int64).getOrThrow()))
-        } else if (value is Float64) {
-            stuct.add(field<Float64>("value", (value as Float64).getOrThrow()))
-        }
-        return stuct
+        let dm = stuct.add(field<String>("startTimeUnixNano", super.startEpochNanos.toString())).add(
+            field<String>("timeUnixNano", super.epochNanos.toString())).toJson().asObject()
+        dm.put("attributes", this.attributes.otSerialize())
+        return DataModel.fromJson(dm);
     }
     public static func deserialize(dm: DataModel): CounterPointData<T> {
         let dms = match (dm) {
@@ -157,15 +163,13 @@ public class HistogramPointData <: PointData & Serializable<HistogramPointData> 
         this.counts = counts
     }
     public override func serialize(): DataModel {
-        let stuct = DataModelStruct()
-        stuct.add(field<Int64>("startEpochNanos", super.startEpochNanos)).add(
-            field<Int64>("epochNanos", super.epochNanos)).add(field<Float64>("sum", this.sum)).add(
+        let stuct = DataModelStruct().add(field<Int64>("startTimeUnixNano", super.startEpochNanos)).add(
+            field<Int64>("timeUnixNano", super.epochNanos)).add(field<Float64>("sum", this.sum)).add(
             field<Float64>("max", this.maxValue)).add(field<Float64>("min", this.minValue)).add(
             field<Int64>("count", this.count)).add(field<Array<Int64>>("counts", this.counts)).add(
-            field<ArrayList<Float64>>("boundaries", this.boundaries))
-
-        stuct.add(field<Attributes>("attributes", this.attributes))
-        return stuct
+            field<ArrayList<Float64>>("boundaries", this.boundaries)).toJson().asObject()
+        stuct.put("attributes", this.attributes.otSerialize())
+        return DataModel.fromJson(stuct);
     }
     public static func deserialize(dm: DataModel): HistogramPointData {
         let dms = match (dm) {
@@ -188,16 +192,22 @@ public abstract class MetricData <: Serializable<MetricData> {
     private let unit: String
     private let dataType: MetricDataType
     protected let DEFAULT_MAX_CARDINALITY = 2000
+    protected let monotonic: Bool
+    protected let temporality: AggregationTemporality
     public init(
         name: String,
         description: String,
         unit: String,
-        dataType: MetricDataType
+        dataType: MetricDataType,
+        monotonic: Bool,
+        temporality: AggregationTemporality
     ) {
         this.name = name
         this.description = description
         this.unit = unit
         this.dataType = dataType
+        this.monotonic = monotonic
+        this.temporality = temporality
     }
     //采集指标数据
     protected open func collect(): Data
@@ -207,12 +217,26 @@ public abstract class MetricData <: Serializable<MetricData> {
         if (Consts.IS_OT_EXPOTOR.get().getOrThrow()) {
             return wgDataModel(data, this.name)
         }
+        var object = JsonObject()
         if (!data.isEmpty()) {
             dms.add(field<String>("name", this.name)).add(field<String>("unit", this.unit)).add(
-                field<String>("data_type", this.dataType.value())).add(field<String>("description", this.description)).
-                add(field<Data>("data", data))
+                field<String>("description", this.description))
+            object = dms.toJson().asObject()
+            match (this.dataType) {
+                case LONG_GAUGE | DOUBLE_GAUGE => object.put("gauge", data.serialize().toJson())
+                case HISTOGRAM =>
+                    let histogram = data.serialize().toJson().asObject()
+                    histogram.put("aggregationTemporality", JsonInt(temporality.value()))
+                    object.put("histogram", histogram)
+                case LONG_SUM | DOUBLE_SUM =>
+                    let sum = data.serialize().toJson().asObject()
+                    sum.put("aggregationTemporality", JsonInt(temporality.value()))
+                    sum.put("isMonotonic", JsonBool(monotonic))
+                    object.put("sum", sum)
+                case _ => logger.warn("not support data type.")
+            }
         }
-        return dms
+        return return DataModel.fromJson(object)
     }
     private func wgDataModel(data: Data, name: String): DataModel {
         if (let Some(y) <- data.serialize().toJson().asObject().get("points")) {

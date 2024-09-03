@@ -45,7 +45,7 @@ public class SpanBuilder <: ISpanBuilder {
     //最大支持2048个采样器请求分组
     private static let operatorGroup = ConcurrentHashMap<String, ISampler>(2048)
     private let tags: Attributes = Attributes.default()
-    private static let logger = ApmLogger("sdk.trace.Tracer")
+    private static let logger = LoggerFactory.instance(name: "sdk.trace.Tracer")
     private let sampler: ISampler
     public init(
         operation: String,
