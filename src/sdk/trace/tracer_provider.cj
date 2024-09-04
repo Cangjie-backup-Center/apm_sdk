@@ -90,9 +90,11 @@ public class TraceBuilder <: ITracerBuilder {
     }
     public override func setScopeVersion(scopeVersion: String) {
         this.instrumentationScopeInfo.setVersion(scopeVersion)
+        return this
     }
     public override func setSchemaUrl(schemaUrl: String) {
         this.instrumentationScopeInfo.setSchemaUrl(schemaUrl)
+        return this
     }
     public override func build(): ITracer {
         sharedState.setInstrumentationScopeInfo(this.instrumentationScopeInfo)

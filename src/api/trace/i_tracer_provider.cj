@@ -29,7 +29,7 @@ public interface ITracerProvider {
 }
 
 public interface ITracerBuilder {
-    func setScopeVersion(scopeVersion: String): Unit
-    func setSchemaUrl(schemaUrl: String): Unit
+    func setScopeVersion(scopeVersion: String): ITracerBuilder
+    func setSchemaUrl(schemaUrl: String): ITracerBuilder
     func build(): ITracer
 }
