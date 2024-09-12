@@ -44,7 +44,8 @@ public class MetricExporter <: BaseExporter & IMetricExporter {
     public override func export(metrics: ConcurrentHashMap<String, MetricData>): Bool {
         //转发请求至 apm connector
         if (let Some(v) <- super.connector) {
-            var json = HttpClient.post(connectorHost, body: super.getMetricArray(metrics).toString())
+            let body = super.getMetricArray(metrics).toString()
+            var json = HttpClient.post(super.connectorHost, body: body)
             logger.debug("exportor connector metric: ${json}")
             return true
         }

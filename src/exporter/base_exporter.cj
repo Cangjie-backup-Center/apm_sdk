@@ -39,7 +39,7 @@ public abstract class BaseExporter {
     protected open prop name: String
     protected mut prop connectorHost: String {
         get() {
-            let regex = Regex("^(http://|https://)?([^/]*)")
+            let regex = Regex("^http[s]?://.*")
             if (regex.matches(connectorHostValue).isNone()) {
                 throw UnsupportedException("connector host [${connectorHostValue}] not valid.")
             }
@@ -88,9 +88,9 @@ public abstract class BaseExporter {
         }
         if (let Some(v) <- connector) {
             if (v[1]) {
-                connectorHost = "${v[0]}/traces/ot"
+                connectorHost = "${v[0]}/api/v1/traces/ot"
             } else {
-                connectorHost = "${v[0]}/traces"
+                connectorHost = "${v[0]}/api/v1/traces"
             }
         }
         return rootArray
@@ -113,9 +113,9 @@ public abstract class BaseExporter {
         }
         if (let Some(v) <- connector) {
             if (v[1]) {
-                connectorHost = "${v[0]}/metrics/ot"
+                connectorHost = "${v[0]}/api/v1/metrics/ot"
             } else {
-                connectorHost = "${v[0]}/metrics"
+                connectorHost = "${v[0]}/api/v1/metrics"
             }
         }
         return rootArray

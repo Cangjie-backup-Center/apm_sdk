@@ -47,7 +47,8 @@ public class TraceExporter <: BaseExporter & IExporter {
     public override func export(traces: ArrayList<ITracer>): Bool {
         //转发请求至 apm connector
         if (let Some(v) <- super.connector) {
-            var json = HttpClient.post(connectorHost, body: super.getTraceArray(traces).toString())
+            let body = super.getTraceArray(traces).toString()
+            var json = HttpClient.post(super.connectorHost, body: body)
             logger.debug("exportor connector trace: ${json}")
             return true
         }
@@ -75,16 +76,16 @@ public class TraceExporterBuilder {
     public init(resource: IResource) {
         exporter = TraceExporter(resource)
     }
-    public func setConnector(connector: (String, Bool)) {
-        exporter.connector = connector
-        return this
-    }
     public func setTimeOut(timeOut: Int64) {
         exporter.timeOut = timeOut
         return this
     }
     public func setHeader(header: HashMap<String, String>) {
         exporter.header = header
+        return this
+    }
+    public func setConnector(connector: (String, Bool)) {
+        exporter.connector = connector
         return this
     }
     public func build() {
