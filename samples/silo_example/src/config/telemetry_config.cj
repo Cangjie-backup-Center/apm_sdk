@@ -26,14 +26,14 @@ public class TelemetryConfig {
         //声明resource
         let resouce = SdkResource.create()
         //声明Metric输出
-        let metricExporter = MetricFileExporter.create(resouce)
+        let metricExporter = MetricExporter.builder(resouce).build()
 
         let config = CommonConfig.builder().rate(true).build()
         //声明Metric执行器
         let meterProvider = MeterProvider.builder().setReader(MetricReader.builder(metricExporter).build()).build()
 
         //声明Tracer输出
-        let tracerExporter = TraceFileExporter.builder(resouce).build()
+        let tracerExporter = TraceExporter.builder(resouce).build()
         //默认0.1，10%采样
         let rate = 0.1
         //声明Tracer执行器

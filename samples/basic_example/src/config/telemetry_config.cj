@@ -26,7 +26,7 @@ public class TelemetryConfig {
         //声明resource
         let resouce = SdkResource.create(schemaUrl: "https://opentelemetry.io/schemas/1.27.0")
         //声明Metric输出
-        let metricExporter = MetricFileExporter.create(resouce)
+        let metricExporter = MetricExporter.builder(resouce).setConnector(("aaaa", false)).build()
 
         let config = CommonConfig.builder().rate(true).maxDirectory(30).filePrefix("./apm").build()
         //声明Metric执行器
@@ -35,7 +35,7 @@ public class TelemetryConfig {
         let meterProvider = MeterProvider.builder().setReader(reader).build()
 
         //声明Tracer输出
-        let tracerExporter = TraceFileExporter.builder(resouce).build()
+        let tracerExporter = TraceExporter.builder(resouce).build()
         //手动指定采样器采样频率，默认0.1即10%采样
         let rate = 0.2
         //声明Tracer执行器
@@ -43,8 +43,7 @@ public class TelemetryConfig {
             BatchProcessor.builder(tracerExporter, meterProvider).build()).setConfig(config).setSampler(
             GloabalRatioBasedSampler.create(rate)).build()
 
-        OPEN_TELEMETRY = OpenTelemetry.builder().meterProvider(meterProvider).tracerProvider(tracerProvider).
-            build()
+        OPEN_TELEMETRY = OpenTelemetry.builder().meterProvider(meterProvider).tracerProvider(tracerProvider).build()
     }
     public static prop openTelemetry: OpenTelemetry {
         get() {

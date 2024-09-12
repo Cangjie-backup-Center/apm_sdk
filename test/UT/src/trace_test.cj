@@ -45,7 +45,7 @@ public class TraceTest {
     }
     @TestCase
     public func sapnCrossThread(): Unit {
-        let tracer = ot.getTracer("test.cross.thread").build()
+        let tracer = ot.getTracer("test.cross.thread").setScopeVersion("2.0.0").build()
         let rootSpan = tracer.spanBuilder("/span").startSpan()
         try (scope = rootSpan.makeCurrent()) {
             println("process root.")

@@ -45,12 +45,12 @@ public class TestUtil {
         //声明resource
         let resouce = SdkResource.create()
         //声明Metric输出
-        let metricExporter = MetricFileExporter.create(resouce)
+        let metricExporter = MetricExporter.builder(resouce).build()
         //声明Metric执行器
         let meterProvider = MeterProvider.builder().setReader(MetricReader.builder(metricExporter).build()).setConfig(
             CommonConfig.builder().build()).build()
         //声明Tracer输出
-        let tracerExporter = TraceFileExporter.builder(resouce).build()
+        let tracerExporter = TraceExporter.builder(resouce).build()
         //声明Tracer执行器
         let tracerProvider = TracerProvider.builder().addProcessor(
             BatchProcessor.builder(tracerExporter, meterProvider).build()).setConfig(

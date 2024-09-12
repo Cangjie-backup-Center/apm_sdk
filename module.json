@@ -12,7 +12,7 @@
 		"package_option": {}
 	},
 	"foreign_requires": {},
-	"output_type": "static",
+	"output_type": "executable",
 	"command_option": "-g -Woff all --diagnostic-format=noColor",
 	"condition_option": {},
 	"link_option": "",
