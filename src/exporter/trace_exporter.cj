@@ -32,7 +32,7 @@ from std import sync.sleep
 from std import time.{Duration, DurationExtension}
 
 /*
-   通过webgate http接口上报trace
+   trace数据上报
  */
 public class TraceExporter <: BaseExporter & IExporter {
     private static let logger = LoggerFactory.instance(name: "exporter.HttpExporter")
