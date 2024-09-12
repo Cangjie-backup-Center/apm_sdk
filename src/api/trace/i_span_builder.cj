@@ -30,7 +30,7 @@ public interface ISpanBuilder {
        添加link-必须在span start之前添加
      */
     func addLink(context: SpanContext): ISpanBuilder
-    func addLink(context: SpanContext, link: SpanLink): ISpanBuilder
+    func addLink(context: SpanContext, attributes: Attributes): ISpanBuilder
     func addAttribute(key: String, value: String): ISpanBuilder
     func addAttribute(key: String, value: Float64): ISpanBuilder {
         return this

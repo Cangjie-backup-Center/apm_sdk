@@ -28,7 +28,7 @@ import sdk.common.config.CommonConfig
 import exporter.metric.MetricReader
 import sdk.common.IClock
 import api.metric.state.MeterProviderSharedState
-import exporter.metric.MetricFileExporter
+import exporter.metric.MetricExporter
 
 public class MeterProvider <: AbstractMeterProvider {
     private let config: CommonConfig
@@ -58,7 +58,7 @@ public class MeterProvider <: AbstractMeterProvider {
 public sealed class MeterProviderBuilder {
     private var clock = IClock.getDefault()
     private var config = CommonConfig()
-    private var reader: AbstractMetricReader = MetricReader.builder(MetricFileExporter.create(Consts.SDK_RESOURCE)).
+    private var reader: AbstractMetricReader = MetricReader.builder(MetricExporter.builder(Consts.SDK_RESOURCE).build()).
         build()
     public func setConfig(config: CommonConfig) {
         this.config = config

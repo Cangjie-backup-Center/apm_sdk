@@ -110,8 +110,11 @@ public class Tracer <: ITracer & Serializable<ITracer> {
         //todo：从dms内解析数值并赋值
         return Option<ITracer>.None.getOrThrow()
     }
+    public override func toJson() {
+        return this.serialize().toJson()
+    }
     public override func toString() {
-        return this.serialize().toJson().toString()
+        return this.toJson().toString()
     }
     public override func spanList(): ArrayList<ISpan> {
         return this.spans

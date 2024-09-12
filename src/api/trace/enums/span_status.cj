@@ -26,11 +26,11 @@ package api.trace.enums
 public enum SpanStatus {
     UNSET | OK | ERROR
 
-    public func value(): Int64 {
+    public func value(): String {
         match (this) {
-            case UNSET => return 0
-            case ERROR => return 2
-            case OK => return 1
+            case UNSET => return "STATUS_CODE_UNSET"
+            case ERROR => return "STATUS_CODE_ERROR"
+            case OK => return "STATUS_CODE_OK"
         }
     }
 }

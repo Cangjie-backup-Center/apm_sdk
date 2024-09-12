@@ -29,21 +29,7 @@ from std import collection.concurrent.ConcurrentHashMap
    数据上报接口
  */
 public interface IMetricExporter {
+    mut open prop connector: ?(String, Bool)
     func export(metrics: ConcurrentHashMap<String, MetricData>): Bool
     func shutdown(): Bool
-    prop name: String
-    mut prop timeOut: Int64 {
-        get() {
-            return 0
-        }
-        set(value) {
-        }
-    }
-    mut prop header: HashMap<String, String> {
-        get() {
-            return HashMap<String, String>()
-        }
-        set(value) {
-        }
-    }
 }

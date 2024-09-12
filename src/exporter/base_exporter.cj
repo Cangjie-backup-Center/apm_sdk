@@ -1,0 +1,152 @@
+package exporter
+
+from std import collection.concurrent.ConcurrentHashMap
+from std import regex.*
+
+public abstract class BaseExporter {
+    private let resource: IResource
+    private var timeOutValue: Int64 = 3000
+    private var connectorHostValue: String = "localhost:8686"
+    private var connectorValue: ?(String, Bool) = None
+    private var headerValue: HashMap<String, String> = HashMap<String, String>()
+    private static let logger = LoggerFactory.instance(name: "exporter.BaseExporter")
+    public init(resource: IResource) {
+        this.resource = resource
+    }
+    protected open prop name: String
+    protected mut prop connectorHost: String {
+        get() {
+            let regex = Regex("^(http://|https://)?([^/]*)")
+            if (regex.matches(connectorHostValue).isNone()) {
+                throw UnsupportedException("connector host [${connectorHostValue}] not valid.")
+            }
+            return connectorHostValue
+        }
+        set(value) {
+            connectorHostValue = value
+        }
+    }
+    public mut open prop timeOut: Int64 {
+        get() {
+            return timeOutValue
+        }
+        set(value) {
+            timeOutValue = value
+        }
+    }
+    public mut open prop header: HashMap<String, String> {
+        get() {
+            return headerValue
+        }
+        set(value) {
+            headerValue = value
+        }
+    }
+    public mut open prop connector: ?(String, Bool) {
+        get() {
+            return connectorValue
+        }
+        set(value) {
+            connectorValue = value
+        }
+    }
+    protected func getTraceArray(traces: ArrayList<ITracer>) {
+        let rootArray = JsonArray()
+        for (trace in traces) {
+            if (let Some(v) <- connector) {
+                if (v[1]) {
+                    rootArray.add(otTrace(trace))
+                } else {
+                    rootArray.add(trace.toJson())
+                }
+            } else {
+                rootArray.add(otTrace(trace))
+            }
+        }
+        if (let Some(v) <- connector) {
+            if (v[1]) {
+                connectorHost = "${v[0]}/traces/ot"
+            } else {
+                connectorHost = "${v[0]}/traces"
+            }
+        }
+        return rootArray
+    }
+    protected func getMetricArray(metrics: ConcurrentHashMap<String, MetricData>) {
+        let rootArray = JsonArray()
+        for ((k, v) in metrics) {
+            if (let Some(c) <- connector) {
+                if (c[1]) {
+                    rootArray.add(otMetric(metrics))
+                } else {
+                    let metric = v.toJson().asArray()
+                    if (metric.size() > 0) {
+                        rootArray.add(v.toJson().asArray())
+                    }
+                }
+            } else {
+                rootArray.add(otMetric(metrics))
+            }
+        }
+        if (let Some(v) <- connector) {
+            if (v[1]) {
+                connectorHost = "${v[0]}/metrics/ot"
+            } else {
+                connectorHost = "${v[0]}/metrics"
+            }
+        }
+        return rootArray
+    }
+    protected func otTrace(trace: ITracer) {
+        //构建trace
+        let root = JsonObject()
+        let resourceSpans = JsonArray()
+        let resourceSpan = this.resource.toJson().asObject()
+        let scopeSpans = JsonArray()
+
+        let scopeSpan = JsonObject()
+        if (let Some(v) <- trace.scopeInfo().getSchemaUrl()) {
+            scopeSpan.put("schemaUrl", JsonString(v))
+        }
+        scopeSpan.put("scope", trace.scopeInfo().serialize().toJson())
+        scopeSpans.add(scopeSpan)
+        let spanArray = JsonArray()
+        resourceSpan.put("scopeSpans", scopeSpans)
+        let spans = trace.spanList()
+        for (span in spans) {
+            spanArray.add(span.toSpanData().toJson())
+        }
+        scopeSpan.put("spans", spanArray)
+        resourceSpans.add(resourceSpan);
+        root.put("resourceSpans", resourceSpans)
+        return root
+    }
+    protected func otMetric(metrics: ConcurrentHashMap<String, MetricData>) {
+        //构建metric
+        let root = JsonObject()
+        let scope = sharedStateGlobal.getOrThrow();
+        let resourceMetrics = JsonArray()
+        let resourceMetric = resource.toJson().asObject()
+        let scopeMetrics = JsonArray()
+
+        let scopeMetric = JsonObject()
+        if (let Some(v) <- scope.getScopeInfo().getSchemaUrl()) {
+            scopeMetric.put("schemaUrl", JsonString(v))
+        }
+        scopeMetric.put("scope", scope.getScopeInfo().serialize().toJson())
+        scopeMetrics.add(scopeMetric)
+        let metricArray = JsonArray()
+        resourceMetric.put("scopeMetrics", scopeMetrics)
+        for ((k, v) in metrics) {
+            let json = v.toJson().asObject()
+            //空指标过滤
+            if (json.size() > 0) {
+                metricArray.add(json)
+            }
+        }
+        scopeMetric.put("metrics", metricArray)
+        resourceMetrics.add(resourceMetric);
+        root.put("resourceMetrics", resourceMetrics)
+        return root
+    }
+}

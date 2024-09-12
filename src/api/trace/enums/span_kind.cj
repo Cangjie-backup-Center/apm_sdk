@@ -26,14 +26,14 @@ package api.trace.enums
 public enum SpanKind {
     CLIENT | SERVER | INTERNAL | UNSPECIFIED | PRODUCER | CONSUMER
 
-    public func value(): Int64 {
+    public func value(): String {
         match (this) {
-            case CLIENT => return 3
-            case SERVER => return 2
-            case INTERNAL => return 1
-            case UNSPECIFIED => return 0
-            case PRODUCER => return 4
-            case CONSUMER => return 5
+            case CLIENT => return "SPAN_KIND_CLIENT"
+            case SERVER => return "SPAN_KIND_SERVER"
+            case INTERNAL => return "SPAN_KIND_SERVER"
+            case UNSPECIFIED => return "SPAN_KIND_UNSPECIFIED"
+            case PRODUCER => return "SPAN_KIND_PRODUCER"
+            case CONSUMER => return "SPAN_KIND_CONSUMER"
         }
     }
 }

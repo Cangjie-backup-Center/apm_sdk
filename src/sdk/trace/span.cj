@@ -207,8 +207,8 @@ public class Span <: ISpan {
         return DataModelStruct().add(field<String>("spanId", this.spanContext.getSpanId())).add(
             field<String>("parentSpanId", this.parentId)).add(field<Int32>("indent", this.indent)).add(
             field<Int32>("sequence", this.sequence)).add(field<ArrayList<Link>>("links", this.links)).add(
-            field<Int64>("statusCode", this.statusCode.value())).add(field<String>("spanType", this.spanType.value())).
-            add(field<Int64>("kind", this.kind.value())).add(field<String>("statusMsg", this.statusMsg)).add(
+            field<String>("statusCode", this.statusCode.value())).add(field<String>("spanType", this.spanType.value())).
+            add(field<String>("kind", this.kind.value())).add(field<String>("statusMsg", this.statusMsg)).add(
             field<String>("operation", this.operation)).add(field<Int64>("startTime", this.startTime.toMilliseconds())).
             add(field<Int64>("endTime", this.endTime.toMilliseconds())).add(
             field<ArrayList<Event>>("events", this.events)).add(field<Attributes>("tags", this.tags))

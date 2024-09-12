@@ -24,21 +24,19 @@
 package exporter
 
 from std import collection.HashMap
-import api.trace.IExporter
+import api.trace.{IExporter, ITracer}
 import sdk.common.util.HttpClient
 from encoding import json.*
-import sdk.common.consts.Consts
+import sdk.common.util.*
 from std import sync.sleep
 from std import time.{Duration, DurationExtension}
 
 /*
    通过webgate http接口上报trace
  */
-public class TraceHttpExporter <: BaseHttpExporter & IExporter {
-    private var headerValue: HashMap<String, String> = HashMap<String, String>()
-    private var timeOutValue: Int64 = 3000
+public class TraceExporter <: BaseExporter & IExporter {
     private static let logger = LoggerFactory.instance(name: "exporter.HttpExporter")
-    protected init(resource: IResource){
+    protected init(resource: IResource) {
         super(resource)
     }
     public override prop name: String {
@@ -46,41 +44,40 @@ public class TraceHttpExporter <: BaseHttpExporter & IExporter {
             return "trace-http"
         }
     }
-    public mut override prop timeOut: Int64 {
-        get() {
-            return timeOutValue
-        }
-        set(value) {
-            timeOutValue = value
-        }
-    }
-    public mut override prop header: HashMap<String, String> {
-        get() {
-            return headerValue
-        }
-        set(value) {
-            headerValue = value
-        }
-    }
     public override func export(traces: ArrayList<ITracer>): Bool {
-        //webgate数据上报逻辑（二期）/traces/{instanceId}
-        for (trace in traces) {
-            let json = HttpClient.post("${schemaUrl}/traces/${super.instanceId}", body: trace.toString())
-            logger.debug("wg exportor trace: ${json}")
+        //转发请求至 apm connector
+        if (let Some(v) <- super.connector) {
+            var json = HttpClient.post(connectorHost, body: super.getTraceArray(traces).toString())
+            logger.debug("exportor connector trace: ${json}")
+            return true
         }
-        true
+        FileUtils.rorate(
+            FileType.TRACE,
+            callback: {
+                writter => for (trace in super.getTraceArray(traces).getItems()) {
+                    //文件写入trace数据
+                    writter.writeln(trace)
+                    writter.flush()
+                }
+            }
+        )
+        return true
     }
     public override func shutdown(): Bool {
-        return super.unregister()
+        return true
     }
-    public static func builder(resource:IResource): TraceHttpExporterBuilder {
-        return TraceHttpExporterBuilder(resource)
+    public static func builder(resource: IResource): TraceExporterBuilder {
+        return TraceExporterBuilder(resource)
     }
 }
-public class TraceHttpExporterBuilder {
-    let exporter: TraceHttpExporter
-    public init(resource:IResource) {
-        exporter = TraceHttpExporter(resource)
+public class TraceExporterBuilder {
+    let exporter: TraceExporter
+    public init(resource: IResource) {
+        exporter = TraceExporter(resource)
+    }
+    public func setConnector(connector: (String, Bool)) {
+        exporter.connector = connector
+        return this
     }
     public func setTimeOut(timeOut: Int64) {
         exporter.timeOut = timeOut

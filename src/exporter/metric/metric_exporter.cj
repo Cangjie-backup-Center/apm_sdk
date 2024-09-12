@@ -27,60 +27,50 @@ from std import collection.HashMap
 import sdk.common.util.HttpClient
 import sdk.common.log.LoggerFactory
 from encoding import json.*
-import exporter.BaseHttpExporter
+import exporter.BaseExporter
+import api.resource.IResource
+import sdk.common.util.*
 
-public class MetricHttpExporter <: BaseHttpExporter & IMetricExporter {
+public class MetricExporter <: BaseExporter & IMetricExporter {
     private static let logger = LoggerFactory.instance(name: "exporter.metric.MetricHttpExporter")
-    private var headerValue: HashMap<String, String> = HashMap<String, String>()
-    private var timeOutValue: Int64 = 3000
     protected init(resource: IResource) {
         super(resource)
     }
     public override prop name: String {
         get() {
-            return "metric-http"
-        }
-    }
-    public mut override prop timeOut: Int64 {
-        get() {
-            return timeOutValue
-        }
-        set(value) {
-            timeOutValue = value
-        }
-    }
-    public mut override prop header: HashMap<String, String> {
-        get() {
-            return headerValue
-        }
-        set(value) {
-            headerValue = value
+            return "trace-http"
         }
     }
     public override func export(metrics: ConcurrentHashMap<String, MetricData>): Bool {
-        //webgate 数据上报逻辑（二期），/metrics/{instanceId}
-        for ((k, v) in metrics) {
-            //上报指标
-            let metric = v.toJson().asArray()
-            //空指标过滤
-            if (metric.size() > 0) {
-                let json = HttpClient.post("${schemaUrl}/metrics/${super.instanceId}", body: metric.toString())
-                logger.debug("wg exportor metric: ${json}")
-            }
+        //转发请求至 apm connector
+        if (let Some(v) <- super.connector) {
+            var json = HttpClient.post(connectorHost, body: super.getMetricArray(metrics).toString())
+            logger.debug("exportor connector metric: ${json}")
+            return true
         }
-        true
+        FileUtils.rorate(
+            FileType.METRIC,
+            callback: {
+                writter => for (metric in super.getMetricArray(metrics).getItems()) {
+                    //文件写入metric数据
+                    writter.writeln(metric)
+                    writter.flush()
+                }
+            }
+        )
+        return true
     }
     public override func shutdown(): Bool {
-        return super.unregister()
+        return true
     }
     public static func builder(resource: IResource) {
-        return MetricHttpExporterBuilder(resource)
+        return MetricExporterBuilder(resource)
     }
 }
-public class MetricHttpExporterBuilder {
-    let exporter: MetricHttpExporter
-    protected MetricHttpExporterBuilder(resource: IResource) {
-        exporter = MetricHttpExporter(resource)
+public class MetricExporterBuilder {
+    let exporter: MetricExporter
+    protected MetricExporterBuilder(resource: IResource) {
+        exporter = MetricExporter(resource)
     }
     public func setTimeOut(timeOut: Int64) {
         exporter.timeOut = timeOut
@@ -89,6 +79,10 @@ public class MetricHttpExporterBuilder {
     public func setHeader(header: HashMap<String, String>) {
         exporter.header = header
         return this;
+    }
+    public func setConnector(connector: (String, Bool)) {
+        exporter.connector = connector
+        return this
     }
     public func build() {
         return exporter

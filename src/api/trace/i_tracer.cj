@@ -31,4 +31,5 @@ public interface ITracer <: ToString {
     func finish(): Unit
     func scopeInfo(): InstrumentationScopeInfo
     prop stackListProp: ArrayList<Stack>
+    func toJson(): JsonValue
 }

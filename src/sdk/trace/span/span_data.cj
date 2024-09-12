@@ -68,7 +68,7 @@ public class SpanData <: ISpanData & Serializable<SpanData> {
         this.statusMsg = statusMsg
     }
     public override func serialize(): DataModel {
-        let dm = DataModelStruct().add(field<String>("name", this.name)).add(field<Int64>("kind", this.kind.value())).
+        let dm = DataModelStruct().add(field<String>("name", this.name)).add(field<String>("kind", this.kind.value())).
             add(field<String>("traceId", this.context.getTraceId())).add(
             field<String>("spanId", this.context.getSpanId())).add(field<String>("parentSpanId", this.parentId)).add(
             field<String>("startTimeUnixNano", this.startTime)).add(field<String>("endTimeUnixNano", this.endTime)).add(
@@ -76,7 +76,7 @@ public class SpanData <: ISpanData & Serializable<SpanData> {
             asObject()
         let status = JsonObject()
         status.put("message", JsonString(this.statusMsg))
-        status.put("code", JsonInt(this.statusCode.value()))
+        status.put("code", JsonString(this.statusCode.value()))
         dm.put("status", status)
         if (attributes.otSerialize().size() > 0) {
             dm.put("attributes", this.attributes.otSerialize())

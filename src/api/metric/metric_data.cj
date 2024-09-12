@@ -55,7 +55,7 @@ public class Data <: Serializable<Data> {
     }
     public override func serialize(): DataModel {
         let dms = DataModelStruct()
-        if (!Consts.IS_OT_EXPOTOR.get().getOrThrow() && points is ArrayList<HistogramPointData>) {
+        if ( points is ArrayList<HistogramPointData>) {
             dms.add(
                 field<ArrayList<HistogramPointData>>(
                     "dataPoints",
@@ -112,7 +112,7 @@ public open class CounterPointData<T> <: PointData & Serializable<CounterPointDa
         } else if (value is Float64) {
             stuct.add(field<Float64>("asDouble", (value as Float64).getOrThrow()))
         }
-        if (Consts.IS_OT_EXPOTOR.get().getOrThrow()) {
+        if (!Consts.OT_EXPOTOR.get().getOrThrow()) {
             stuct.add(field<Int64>("timestap", super.startEpochNanos)).add(field<Attributes>("tags", this.attributes))
             return stuct
         }
@@ -163,13 +163,17 @@ public class HistogramPointData <: PointData & Serializable<HistogramPointData> 
         this.counts = counts
     }
     public override func serialize(): DataModel {
-        let stuct = DataModelStruct().add(field<Int64>("startTimeUnixNano", super.startEpochNanos)).add(
-            field<Int64>("timeUnixNano", super.epochNanos)).add(field<Float64>("sum", this.sum)).add(
-            field<Float64>("max", this.maxValue)).add(field<Float64>("min", this.minValue)).add(
-            field<Int64>("count", this.count)).add(field<Array<Int64>>("counts", this.counts)).add(
-            field<ArrayList<Float64>>("boundaries", this.boundaries)).toJson().asObject()
-        stuct.put("attributes", this.attributes.otSerialize())
-        return DataModel.fromJson(stuct);
+        let stuct = DataModelStruct().add(field<Float64>("sum", this.sum)).add(field<Float64>("max", this.maxValue)).add(
+            field<Float64>("min", this.minValue)).add(field<Int64>("count", this.count)).add(
+            field<Array<Int64>>("counts", this.counts)).add(field<ArrayList<Float64>>("boundaries", this.boundaries))
+        if (!Consts.OT_EXPOTOR.get().getOrThrow()) {
+            stuct.add(field<Int64>("timestap", super.startEpochNanos)).add(field<Attributes>("tags", this.attributes))
+            return stuct
+        }
+        let json = stuct.add(field<Int64>("startTimeUnixNano", super.startEpochNanos)).add(
+            field<Int64>("timeUnixNano", super.epochNanos)).toJson().asObject()
+        json.put("attributes", this.attributes.otSerialize())
+        return DataModel.fromJson(json);
     }
     public static func deserialize(dm: DataModel): HistogramPointData {
         let dms = match (dm) {
@@ -214,7 +218,7 @@ public abstract class MetricData <: Serializable<MetricData> {
     public override func serialize(): DataModel {
         let dms = DataModelStruct()
         let data = this.collect()
-        if (Consts.IS_OT_EXPOTOR.get().getOrThrow()) {
+        if (!Consts.OT_EXPOTOR.get().getOrThrow()) {
             return wgDataModel(data, this.name)
         }
         var object = JsonObject()
@@ -239,7 +243,7 @@ public abstract class MetricData <: Serializable<MetricData> {
         return return DataModel.fromJson(object)
     }
     private func wgDataModel(data: Data, name: String): DataModel {
-        if (let Some(y) <- data.serialize().toJson().asObject().get("points")) {
+        if (let Some(y) <- data.serialize().toJson().asObject().get("dataPoints")) {
             let array = y.asArray().getItems()
             for (x in array) {
                 x.asObject().put("name", JsonString(name))

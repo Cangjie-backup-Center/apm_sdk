@@ -45,7 +45,7 @@ public class Consts {
     public static let PRODUCT: Attributes = Attributes.default()
     public static let SDK_RESOURCE = SdkResource.create()
 
-    public static let IS_OT_EXPOTOR = ThreadLocal<Bool>()
+    public static let OT_EXPOTOR = ThreadLocal<Bool>()
     public static let SPAN_TYPE = ConcurrentHashMap<String, Int32>()
     public static let INDENT = ConcurrentHashMap<String, AtomicInt32>()
     public static let SEQUENCE = ConcurrentHashMap<String, AtomicInt32>()

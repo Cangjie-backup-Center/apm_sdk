@@ -28,9 +28,9 @@ public enum SpanType {
     ENTRY|EXTSI|LOCAL
       public func value(): String {
         match (this) {
-            case ENTRY => return "entry"
-            case EXTSI => return "exist"
-            case LOCAL => return "local"
+            case ENTRY => return "Entry"
+            case EXTSI => return "Exist"
+            case LOCAL => return "Local"
         }
     }
 }

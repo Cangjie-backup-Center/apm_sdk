@@ -70,12 +70,12 @@ public class SpanBuilder <: ISpanBuilder {
         this.kind = kind
         return this
     }
-    public override func addLink(context: SpanContext, link: SpanLink): ISpanBuilder {
-        this.links.append(Link(context, link))
+    public override func addLink(context: SpanContext, attributes: Attributes): ISpanBuilder {
+        this.links.append(Link(context, attributes))
         return this
     }
     public override func addLink(context: SpanContext): ISpanBuilder {
-        this.addLink(context, SpanLink.THREAD)
+        this.links.append(Link(context))
         return this
     }
     public override func addAttribute(key: String, value: String): ISpanBuilder {

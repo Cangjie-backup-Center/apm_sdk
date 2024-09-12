@@ -34,7 +34,6 @@ public class SdkResource <: IResource {
     private let schemaUrl: String
     private static let ATTRIBUTES = Attributes.default()
     private init(schemaUrl: String) {
-        //todo：根据schemaUrl远程注册resource
         this.schemaUrl = schemaUrl
     }
     static init() {
