@@ -45,9 +45,12 @@ public class Consts {
     public static let PRODUCT: Attributes = Attributes.default()
     public static let SDK_RESOURCE = SdkResource.create()
 
-    public static let OT_EXPOTOR = ThreadLocal<Bool>()
-    public static let SPAN_TYPE = ConcurrentHashMap<String, Int32>()
+    public static var CURRENT_RESOURCE: ?IResource = None
     public static let INDENT = ConcurrentHashMap<String, AtomicInt32>()
     public static let SEQUENCE = ConcurrentHashMap<String, AtomicInt32>()
-    public static let SPAN_TIMESTAP = ConcurrentHashMap<String, HashMap<Int32, Int64>>()
+    public static let SPAN_TIMESTAMP = ConcurrentHashMap<String, HashMap<Int32, Int64>>()
+    public static func getResource(): IResource {
+        let resource = CURRENT_RESOURCE.getOrThrow()
+        return resource
+    }
 }

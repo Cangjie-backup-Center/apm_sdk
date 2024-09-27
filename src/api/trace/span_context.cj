@@ -29,7 +29,7 @@ from encoding import json.*
 public class SpanContext <: Serializable<SpanContext> & ToString {
     private let traceId: String
     private let spanId: String
-    private let segmentId: String
+    private var segmentId: String
     private let traceparent: Array<String>
     private var tracestate: HashMap<String, String>
     private var traceFlags: Int64 = 1
@@ -77,6 +77,9 @@ public class SpanContext <: Serializable<SpanContext> & ToString {
     }
     public func getSegmentId(): String {
         return this.segmentId;
+    }
+    public func setSegmentId(segmentId: String) {
+        this.segmentId = segmentId
     }
     public func getSpanId(): String {
         return this.spanId;

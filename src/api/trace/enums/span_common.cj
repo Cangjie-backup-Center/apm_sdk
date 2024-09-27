@@ -38,34 +38,3 @@ public enum RefType {
         }
     }
 }
-
-public enum SpanLayer {
-    // Unknown layer. Could be anything.
-    Unknown
-    |
-    // A database layer, used in tracing the database client component.
-    Database
-    |
-    // A RPC layer, used in both client and server sides of RPC component.
-    RPCFramework
-    |
-    // HTTP is a more specific RPCFramework.
-    Http
-    |
-    // A MQ layer, used in both producer and consuer sides of the MQ component.
-    MQ
-    |
-    // A cache layer, used in tracing the cache client component.
-    Cache
-
-    public func value(): String {
-        match (this) {
-            case Unknown => return "PROCESS"
-            case Database => return "Database"
-            case RPCFramework => return "RPCFramework"
-            case Http => return "Http"
-            case MQ => return "MQ"
-            case Cache => return "Cache"
-        }
-    }
-}

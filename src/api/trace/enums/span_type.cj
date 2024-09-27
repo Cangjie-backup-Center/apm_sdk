@@ -25,11 +25,11 @@ package api.trace.enums
 
 
 public enum SpanType {
-    ENTRY|EXTSI|LOCAL
+    ENTRY|EXIT|LOCAL
       public func value(): String {
         match (this) {
             case ENTRY => return "Entry"
-            case EXTSI => return "Exist"
+            case EXIT => return "Exit"
             case LOCAL => return "Local"
         }
     }

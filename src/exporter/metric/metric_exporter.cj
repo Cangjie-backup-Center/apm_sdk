@@ -30,6 +30,7 @@ from encoding import json.*
 import exporter.BaseExporter
 import api.resource.IResource
 import sdk.common.util.*
+import api.metric.SdkDataformat
 
 public class MetricExporter <: BaseExporter & IMetricExporter {
     private static let logger = LoggerFactory.instance(name: "exporter.metric.MetricHttpExporter")
@@ -46,16 +47,19 @@ public class MetricExporter <: BaseExporter & IMetricExporter {
         if (let Some(v) <- super.connector) {
             let body = super.getMetricArray(metrics).toString()
             var json = HttpClient.post(super.connectorHost, body: body)
-            logger.debug("exportor connector metric: ${json}")
+            /* let body = super.getMetricArray(metrics).toString()
+               logger.error("exportor connector metric: ${body}") */
             return true
         }
         FileUtils.rorate(
             FileType.METRIC,
             callback: {
-                writter => for (metric in super.getMetricArray(metrics).getItems()) {
-                    //文件写入metric数据
-                    writter.writeln(metric)
-                    writter.flush()
+                writter => if (let Some(v) <- super.getMetricArray(metrics).get("metrics")) {
+                    for (metric in v.asArray().getItems()) {
+                        //文件写入metric数据
+                        writter.writeln(metric)
+                        writter.flush()
+                    }
                 }
             }
         )
@@ -81,11 +85,14 @@ public class MetricExporterBuilder {
         exporter.header = header
         return this;
     }
-    public func setConnector(connector: (String, Bool)) {
+    public func setConnector(connector: (String, SdkDataformat)) {
         exporter.connector = connector
         return this
     }
     public func build() {
+        if (let Some(v) <- exporter.connector) {
+            CommonUtils.OT_METRIC_EXPOTOR = v[1].value() == SdkDataformat.OT.value()
+        }
         return exporter
     }
 }

@@ -31,6 +31,7 @@ public interface IResource <: Serializable<IResource> & ToString {
     func attribute(key: ResourceAttributes, value: String): IResource
     func attribute(key: String, value: String): IResource
     func getAttributes(): Attributes
+    func getAttribute(key: ResourceAttributes): String 
     func getSchemaUrl(): String
     open override func serialize(): DataModel {
         return DataModelStruct()

@@ -45,7 +45,7 @@ public class SpanBuilder <: ISpanBuilder {
     //最大支持2048个采样器请求分组
     private static let operatorGroup = ConcurrentHashMap<String, ISampler>(2048)
     private let tags: Attributes = Attributes.default()
-    private static let logger = LoggerFactory.instance(name: "sdk.trace.Tracer")
+    private static let logger = LoggerFactory.instance(name: "sdk.trace.SpanBuilder")
     private let sampler: ISampler
     public init(
         operation: String,
@@ -116,12 +116,18 @@ public class SpanBuilder <: ISpanBuilder {
             segmentId: this.segmentId
         )
         //验证context是否赋值,已经赋值代表首span已经处理，忽略处理
-        if (Context.currentOption().isNone()) {
+        if (let Some(x) <- Context.currentOption()) {
+            if (let Some(v) <- x.getPropagatedSpan()) {
+                if (v is PropagatedSpan) {
+                    v.getSpanContext().setSegmentId(this.segmentId)
+                }
+            }
+        } else {
             //初始化上下文对象
             //首context第一次初始化的时候父span为空
             let context: Context = Context(this.traceparent, this.tracestate, None)
             //按照trace请求路径对采样器分组
-            if (operatorGroup.size < 2048) {
+            if (operatorGroup.size <= 2048) {
                 operatorGroup.putIfAbsent(operation, sampler.new())
             }
             Context.set(context)

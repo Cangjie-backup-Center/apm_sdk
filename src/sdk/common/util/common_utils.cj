@@ -46,6 +46,9 @@ public open class CommonUtils {
     private static let RANDOM: SecureRandom
     private static let IP_ADDRESS: String
     private static let ADDRESS_ENV: String = "IP_ADDRESS"
+    public static var OT_TRACE_EXPOTOR = true
+    public static var OT_METRIC_EXPOTOR = true
+    public static let SPAN_INCETMENT: ThreadLocal<AtomicInt64> = ThreadLocal<AtomicInt64>()
     static init() {
         RANDOM = SecureRandom()
         IP_ADDRESS = systemIp()
@@ -86,12 +89,18 @@ public open class CommonUtils {
         return builder.toString()
     }
     public static func empty16Id(): String {
-        return "0000000000000000"
+        if (OT_TRACE_EXPOTOR) {
+            return "0000000000000000"
+        }
+        return "-1"
     }
     /*
      * 获取16位ID
      */
     public static func globale16Id(): String {
+        if (!OT_TRACE_EXPOTOR) {
+            return SPAN_INCETMENT.get().getOrThrow().fetchAdd(1).toString()
+        }
         let builder: StringBuilder = StringBuilder(2)
         var value = RANDOM.nextUInt64(RANDOM_MAX).toString()
         if (value.size < RANDOM_LENGTH) {

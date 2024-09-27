@@ -72,14 +72,20 @@ public class SpanData <: ISpanData & Serializable<SpanData> {
             add(field<String>("traceId", this.context.getTraceId())).add(
             field<String>("spanId", this.context.getSpanId())).add(field<String>("parentSpanId", this.parentId)).add(
             field<String>("startTimeUnixNano", this.startTime)).add(field<String>("endTimeUnixNano", this.endTime)).add(
-            field<ArrayList<Event>>("events", this.events)).add(field<ArrayList<Link>>("links", this.links)).toJson().
-            asObject()
+            field<ArrayList<Link>>("links", this.links)).toJson().asObject()
         let status = JsonObject()
         status.put("message", JsonString(this.statusMsg))
         status.put("code", JsonString(this.statusCode.value()))
         dm.put("status", status)
         if (attributes.otSerialize().size() > 0) {
             dm.put("attributes", this.attributes.otSerialize())
+        }
+        if (events.size > 0) {
+            let eventArray = JsonArray()
+            for (x in events) {
+                eventArray.add(x.otSerialize().toJson())
+            }
+            dm.put("events", eventArray)
         }
         return DataModel.fromJson(dm);
     }

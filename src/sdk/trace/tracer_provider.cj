@@ -81,6 +81,7 @@ public class TracerProvider <: ITracerProvider {
 
 public class TraceBuilder <: ITracerBuilder {
     private let rate: String
+    private static let logger = LoggerFactory.instance(name: "sdk.trace.TraceBuilder")
     private var sharedState: TracerSharedState
     private let instrumentationScopeInfo: InstrumentationScopeInfo
     public init(scopeName: String, rate: String, sharedState: TracerSharedState) {
@@ -101,12 +102,23 @@ public class TraceBuilder <: ITracerBuilder {
         if (let Some(x) <- Context.currentOption()) {
             //tracer已经存在（跨进程/跨线程），赋值后传递
             let traceparent: Array<String> = x.getTraceparent();
+            let tracestate = x.getTracestate().clone()
+            if (tracestate.get("refType").isNone()) {
+                tracestate.put("refType", RefType.CrossThread.value())
+            }
+            if (let Some(v) <- x.getPropagatedSpan()) {
+                if (v is Span) {
+                    logger.debug("coross thread refresh segmentId=${v.getSpanContext().getSegmentId()}")
+                    tracestate.put("parentTraceSegmentId", v.getSpanContext().getSegmentId())
+                }
+            }
+            tracestate.put("parentSpanId", traceparent.get(2).getOrThrow())
             return Tracer(
                 traceparent.get(0).getOrThrow(),
                 traceparent.get(1).getOrThrow(),
                 traceparent.get(2).getOrThrow(),
                 traceparent.get(3).getOrThrow(),
-                x.getTracestate(),
+                tracestate,
                 this.sharedState
             )
         } else {
@@ -118,7 +130,7 @@ public class TraceBuilder <: ITracerBuilder {
 
 public sealed class TracerProviderBuilder {
     private var sampler: ISampler = GloabalRatioBasedSampler.create(0.1)
-    private var config = CommonConfig()
+    private var config = CommonConfig.getInstance()
     private var processors = ArrayList<IProcessor>()
     public func addProcessor(processor: IProcessor) {
         this.processors.append(processor)

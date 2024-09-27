@@ -108,7 +108,7 @@ public class Span <: ISpan {
         scope.fetchIndent(segmentId)
         this.sequence = num + 1
         //统计每个span内务业务逻辑开始执行的时间（判定其是否执行超时）
-        Consts.SPAN_TIMESTAP.get(segmentId).getOrThrow().put(this.sequence, CommonUtils.timestamp())
+        Consts.SPAN_TIMESTAMP.get(segmentId).getOrThrow().put(this.sequence, CommonUtils.timestamp())
         return scope
     }
 
@@ -165,17 +165,20 @@ public class Span <: ISpan {
         if (this.statusCode.value() != SpanStatus.ERROR.value()) {
             this.statusCode = SpanStatus.OK
         }
-        //组装Span对象，添加至trace中
-        spans.append(this)
+        //组装Span对象，添加至trace中,最大数量300
+        if (spans.size <= config.spanLimitProp) {
+            spans.append(this)
+        } else {
+            logger.warn("trace ${segmentId} span size is exceed limit ${config.spanLimitProp}.")
+        }
         //方法出栈处理，调用层级赋值
         this.indent = Scope.getIndent(segmentId)
-        Consts.SPAN_TYPE.putIfAbsent(segmentId, this.indent)
         let stackList = TraceHolder.tracer.stackListProp
         //最多在一个segment周期内采集stack的次数
         if (stackList.size < config.maxStackProp) {
             //业务方法执行耗时,单位毫秒
             let time = CommonUtils.timestamp() -
-                Consts.SPAN_TIMESTAP.get(segmentId).getOrThrow().get(this.sequence).getOrThrow()
+                Consts.SPAN_TIMESTAMP.get(segmentId).getOrThrow().get(this.sequence).getOrThrow()
             if (time > config.stackTimeoutProp) {
                 stackList.append(Stack.create(Exception()))
                 logger.debug("&&&&&&&& this span ${this.spanContext.getSpanId()} processed time=${time}ms &&&&&&&&")
@@ -200,18 +203,15 @@ public class Span <: ISpan {
     }
 
     public override func serialize(): DataModel {
-        let segmentId = this.getSpanContext().getSegmentId()
-        if (Consts.SPAN_TYPE.get(segmentId) == this.indent) {
-            this.setSpanType(SpanType.EXTSI)
-        }
         return DataModelStruct().add(field<String>("spanId", this.spanContext.getSpanId())).add(
             field<String>("parentSpanId", this.parentId)).add(field<Int32>("indent", this.indent)).add(
             field<Int32>("sequence", this.sequence)).add(field<ArrayList<Link>>("links", this.links)).add(
             field<String>("statusCode", this.statusCode.value())).add(field<String>("spanType", this.spanType.value())).
             add(field<String>("kind", this.kind.value())).add(field<String>("statusMsg", this.statusMsg)).add(
-            field<String>("operation", this.operation)).add(field<Int64>("startTime", this.startTime.toMilliseconds())).
-            add(field<Int64>("endTime", this.endTime.toMilliseconds())).add(
-            field<ArrayList<Event>>("events", this.events)).add(field<Attributes>("tags", this.tags))
+            field<String>("operationName", this.operation)).add(
+            field<Int64>("startTime", this.startTime.toMilliseconds())).add(
+            field<Int64>("endTime", this.endTime.toMilliseconds())).add(field<ArrayList<Event>>("events", this.events)).
+            add(field<Attributes>("tags", this.tags))
     }
     public static func deserialize(dm: DataModel): ISpan {
         let dms = match (dm) {

@@ -50,6 +50,7 @@ public class TraceExporter <: BaseExporter & IExporter {
             let body = super.getTraceArray(traces).toString()
             var json = HttpClient.post(super.connectorHost, body: body)
             logger.debug("exportor connector trace: ${json}")
+            /* logger.error("exportor connector trace: ${body}") */
             return true
         }
         FileUtils.rorate(
@@ -84,11 +85,14 @@ public class TraceExporterBuilder {
         exporter.header = header
         return this
     }
-    public func setConnector(connector: (String, Bool)) {
+    public func setConnector(connector: (String, SdkDataformat)) {
         exporter.connector = connector
         return this
     }
     public func build() {
+        if (let Some(v) <- exporter.connector) {
+            CommonUtils.OT_TRACE_EXPOTOR = v[1].value() == SdkDataformat.OT.value()
+        }
         return exporter
     }
 }

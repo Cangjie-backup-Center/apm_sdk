@@ -56,6 +56,12 @@ public class Attributes <: Serializable<Attributes> & Hashable & Equatable<Attri
     private init(key: String, value: Bool) {
         this.addBool(key, value)
     }
+    public func get(key: String) {
+        if (let Some(v) <- this.json.get(key)) {
+            return v.asString().getValue()
+        }
+        return "Undefined"
+    }
     public func clear() {
         this.json.getFields().clear()
     }

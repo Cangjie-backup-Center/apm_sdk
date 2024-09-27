@@ -37,7 +37,7 @@ public class SdkResource <: IResource {
         this.schemaUrl = schemaUrl
     }
     static init() {
-        ATTRIBUTES.addString(ResourceAttributes.SERVICE_NAME.value(), "unknown_service:cangjie")
+        ATTRIBUTES.addString(ResourceAttributes.SERVICE.value(), "unknown_service:cangjie")
         ATTRIBUTES.addString(ResourceAttributes.TELEMETRY_SDK_NAME.value(), "apm_sdk")
         ATTRIBUTES.addString(ResourceAttributes.TELEMETRY_SDK_LANGUAGE.value(), "cangjie")
         ATTRIBUTES.addString(ResourceAttributes.TELEMETRY_SDK_VERSION.value(), "1.0.0")
@@ -58,6 +58,9 @@ public class SdkResource <: IResource {
     }
     public override func getAttributes(): Attributes {
         return ATTRIBUTES
+    }
+    public override func getAttribute(key: ResourceAttributes): String {
+        return ATTRIBUTES.get(key.value())
     }
     public override func getSchemaUrl(): String {
         return this.schemaUrl

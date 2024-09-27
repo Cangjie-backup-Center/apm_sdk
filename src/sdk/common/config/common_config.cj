@@ -48,9 +48,18 @@ public class CommonConfig <: ToString {
     private var maxFileLength: Int64 = 10 * 1024 * 1024
     private var maxFiles: Int64 = 1
     private var maxStack: Int64 = 0
+    private var spanLimit: Int64 = 300
     private var stackTimeout: Int64 = 5000
     public override func toString() {
         return "rate=${rateProp},maxDirectory=${maxDirectoryProp},stackPeriod=${stackPeriodProp},filePrefix=${filePrefixProp},maxFileLength=${maxFileLength}"
+    }
+    public mut prop spanLimitProp: Int64 {
+        get() {
+            spanLimit
+        }
+        set(v) {
+            spanLimit = v
+        }
     }
     public mut prop maxStackProp: Int64 {
         get() {
@@ -158,6 +167,10 @@ public sealed class TraceConfigBuilder {
     }
     public func maxFiles(maxFiles: Int64) {
         config.maxFilesProp = maxFiles
+        return this;
+    }
+    public func spanLimit(spanLimit: Int64) {
+        config.spanLimitProp = spanLimit
         return this;
     }
     public func build() {

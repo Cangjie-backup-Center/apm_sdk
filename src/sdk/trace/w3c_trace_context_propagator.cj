@@ -25,7 +25,6 @@ package sdk.trace
 
 import sdk.common.consts.Consts
 import sdk.common.util.CommonUtils
-from std import collection.HashMap
 import api.trace.*
 import api.trace.enums.SpanType
 from std import sync.{AtomicOptionReference}
@@ -53,9 +52,22 @@ public class W3CTraceContextPropagator <: ITextMapPropagator<Object> {
     public func inject(context: Context, carrier: Object, setter: (Object, String, String) -> Unit): Unit {
         let traceparens = context.getTraceparent()
         let tracestates = context.getTracestate()
-
+        logger.info("inject traceparent ${traceparens}.")
+        //避免在不采样传递的适合父ID=-1用-分割的时候数据出现错乱
+        if (traceparens[2] == "-1") {
+            traceparens[2] = "0000000000000000"
+        }
         setter(carrier, Consts.TRACE_PARENT, CommonUtils.join(traceparens))
         if (!tracestates.isEmpty()) {
+            let resource = Consts.getResource()
+            if (let Some(v) <- context.getPropagatedSpan()) {
+                logger.warn("cross process end refresh segmentId= ${v.getSpanContext().getSegmentId()}.")
+                tracestates.put("parentTraceSegmentId", v.getSpanContext().getSegmentId())
+            }
+            tracestates.put("networkAddressUsedAtPeer", CommonUtils.systemIp())
+            tracestates.put("parentService", resource.getAttribute(ResourceAttributes.SERVICE))
+            tracestates.put("parentServiceInstance", resource.getAttribute(ResourceAttributes.SERVICE_INSTANCE))
+            logger.info("inject tracestates ${tracestates}.")
             setter(carrier, Consts.TRACE_STATE, CommonUtils.join(tracestates))
         }
     }
@@ -63,20 +75,21 @@ public class W3CTraceContextPropagator <: ITextMapPropagator<Object> {
         var traceparentArray: Array<String> = Array<String>()
         if (let Some(x) <- getter(carrier, Consts.TRACE_PARENT)) {
             traceparentArray = x.split("-")
-            logger.info("extract traceparent ${x} ${traceparentArray}")
+            logger.info("extract traceparent ${x} ${traceparentArray}.")
         } else {
-            logger.debug("according to [${Consts.TRACE_PARENT}] get value is none , ignore this extract")
+            logger.debug("according to [${Consts.TRACE_PARENT}] get value is none , ignore this extract.")
             return
         }
         let tracestateMap = HashMap<String, String>(16)
         if (let Some(x) <- getter(carrier, Consts.TRACE_STATE)) {
-            logger.info("extract tracestate ${tracestateMap}")
             let array = x.split(",")
             for (x in array) {
                 let split = x.split("=")
                 tracestateMap.put(split[0], split[1])
             }
         }
+        tracestateMap.put("refType", RefType.CrossProcess.value())
+        logger.info("extract tracestate ${tracestateMap}.")
         let spanContext = SpanContext(traceparentArray[1], traceparentArray[2], traceparentArray, tracestateMap)
         spanContext.setRemote(true)
         //跨线程传递父Span赋值：声明一个内部传播的PropagatedSpan

@@ -29,6 +29,7 @@ from serialization import serialization.*
 from encoding import json.*
 import api.trace.{ITracer, Stack}
 import api.trace.ISpanBuilder
+import api.resource.enums.ResourceAttributes
 
 public class Tracer <: ITracer & Serializable<ITracer> {
     private let id: String
@@ -90,7 +91,16 @@ public class Tracer <: ITracer & Serializable<ITracer> {
         //初始化Scope对象
         Consts.INDENT.putIfAbsent(segmentId, AtomicInt32(0))
         Consts.SEQUENCE.putIfAbsent(segmentId, AtomicInt32(0))
-        Consts.SPAN_TIMESTAP.put(segmentId, HashMap<Int32, Int64>())
+        Consts.SPAN_TIMESTAMP.put(segmentId, HashMap<Int32, Int64>())
+        CommonUtils.SPAN_INCETMENT.set(AtomicInt64(0))
+        if (tracestate.isEmpty()) {
+            let resource = Consts.getResource();
+            tracestate.put("traceId", this.id)
+            tracestate.put("parentTraceSegmentId", this.segmentId)
+            tracestate.put("networkAddressUsedAtPeer", CommonUtils.systemIp())
+            tracestate.put("parentService", resource.getAttribute(ResourceAttributes.SERVICE))
+            tracestate.put("parentServiceInstance", resource.getAttribute(ResourceAttributes.SERVICE_INSTANCE))
+        }
     }
     public override func spanBuilder(operation: String): ISpanBuilder {
         //不能在构造函数内设置，避免初始化trace跟启动span线程不一样
@@ -98,9 +108,11 @@ public class Tracer <: ITracer & Serializable<ITracer> {
         return SpanBuilder(operation, segmentId, spans, this.tracestate, traceparent, this.sampler)
     }
     public override func serialize(): DataModel {
-        return DataModelStruct().add(field<String>("traceId", this.id)).add(field<String>("traceKind", this.traceKind)).
-            add(field<String>("segmentId", this.segmentId)).add(field<ArrayList<ISpan>>("spans", this.spans)).add(
-            field<ArrayList<Stack>>("stackList", this.stackList))
+        let dm = DataModelStruct().add(field<String>("traceId", this.id)).add(field<String>("traceKind", this.traceKind)
+        ).add(field<String>("traceSegmentId", this.segmentId)).add(field<ArrayList<ISpan>>("spans", this.spans)).add(
+            field<ArrayList<Stack>>("stackList", this.stackList)).add(
+            field<HashMap<String, String>>("refs", this.tracestate))
+        return dm;
     }
     public static func deserialize(dm: DataModel): ITracer {
         let dms = match (dm) {
@@ -130,12 +142,11 @@ public class Tracer <: ITracer & Serializable<ITracer> {
         Context.finish()
         //清除segment
         TraceHolder.removeTrace()
+        CommonUtils.SPAN_INCETMENT.set(None)
         if (this.spans.isEmpty()) {
             return
         }
-        logger.debug(
-            "#######################trace size[${this.spans.size}] finish,stack=${stackList.size}.#######################"
-        )
+        logger.debug("############trace size[${this.spans.size}] finish,stack=${stackList.size}.############")
         for (processor in processors) {
             //记录入process结果
             logger.debug("processor [${processor.toString()}] exec start")

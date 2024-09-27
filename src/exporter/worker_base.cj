@@ -61,11 +61,11 @@ public abstract class AbstractWorkerBase <: IWorker {
                 )
             }
         )
-        this.meter.gaugeBuilder(MetricConst.INTERNAL_SPAN_TIMESTAP_SIZE.key).ofLongs().setDescription(
-            MetricConst.INTERNAL_SPAN_TIMESTAP_SIZE.desc).setUnit(MetricConst.INTERNAL_SPAN_TIMESTAP_SIZE.unit).callback(
+        this.meter.gaugeBuilder(MetricConst.INTERNAL_SPAN_TIMESTAMP_SIZE.key).ofLongs().setDescription(
+            MetricConst.INTERNAL_SPAN_TIMESTAMP_SIZE.desc).setUnit(MetricConst.INTERNAL_SPAN_TIMESTAMP_SIZE.unit).callback(
             {
                 measurement => measurement.record(
-                    Consts.SPAN_TIMESTAP.size,
+                    Consts.SPAN_TIMESTAMP.size,
                     Attributes.of("from", "internal")
                 )
             }
@@ -79,21 +79,12 @@ public abstract class AbstractWorkerBase <: IWorker {
                 )
             }
         )
-        this.meter.gaugeBuilder(MetricConst.INTERNAL_SPAN_TYPE_SIZE.key).ofLongs().setDescription(
-            MetricConst.INTERNAL_SPAN_TYPE_SIZE.desc).setUnit(MetricConst.INTERNAL_SPAN_TYPE_SIZE.unit).callback(
-            {
-                measurement => measurement.record(
-                    Consts.SPAN_TYPE.size,
-                    Attributes.of("from", "internal")
-                )
-            }
-        )
         this.meter.gaugeBuilder(MetricConst.HEAP_USED.key).ofLongs().setDescription(MetricConst.HEAP_USED.desc).setUnit(
             MetricConst.HEAP_USED.unit).callback(
             {
                 measurement => measurement.record(
                     MemoryInfo.allocatedHeapSize,
-                    Attributes.of("from", "cjvm")
+                    Attributes.of("from", "cnative")
                 )
             }
         )
@@ -102,7 +93,7 @@ public abstract class AbstractWorkerBase <: IWorker {
             {
                 measurement => measurement.record(
                     MemoryInfo.maxHeapSize,
-                    Attributes.of("from", "cjvm")
+                    Attributes.of("from", "cnative")
                 )
             }
         )
@@ -112,7 +103,7 @@ public abstract class AbstractWorkerBase <: IWorker {
                 measurement => measurement.record(
                     Float64.parse(
                         (Float64(MemoryInfo.allocatedHeapSize) / Float64(MemoryInfo.maxHeapSize) * 100.0).format("0.2")),
-                    Attributes.of("from", "cjvm").addInt("retainDecimals", 2)
+                    Attributes.of("from", "cnative").addInt("retainDecimals", 2)
                 )
             }
         )
@@ -121,7 +112,7 @@ public abstract class AbstractWorkerBase <: IWorker {
             {
                 measurement => measurement.record(
                     ThreadInfo.threadCount,
-                    Attributes.of("from", "cjvm")
+                    Attributes.of("from", "cnative")
                 )
             }
         )
@@ -130,7 +121,7 @@ public abstract class AbstractWorkerBase <: IWorker {
             {
                 measurement => measurement.record(
                     ThreadInfo.blockingThreadCount,
-                    Attributes.of("from", "cjvm")
+                    Attributes.of("from", "cnative")
                 )
             }
         )

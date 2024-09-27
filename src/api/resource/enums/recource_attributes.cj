@@ -26,9 +26,9 @@ package api.resource.enums
 public enum ResourceAttributes {
     BROWSER_BRANDS
     | BROWSER_PLATFORM
-    | SERVICE_NAME
+    | SERVICE
     | SERVICE_VERSION
-    | SERVICE_INSTANCE_ID
+    | SERVICE_INSTANCE
     | HOST_NAME
     | PROCESS_PID
     | TELEMETRY_SDK_LANGUAGE
@@ -40,9 +40,9 @@ public enum ResourceAttributes {
         match (this) {
             case BROWSER_BRANDS => return "browser.brands"
             case BROWSER_PLATFORM => return "browser.platform"
-            case SERVICE_NAME => return "service.name"
+            case SERVICE => return "service"
             case SERVICE_VERSION => return "service.version"
-            case SERVICE_INSTANCE_ID => return "service.instance.id"
+            case SERVICE_INSTANCE => return "service.instance"
             case HOST_NAME => return "host.name"
             case PROCESS_PID => return "process.pid"
             case TELEMETRY_SDK_LANGUAGE => return "telemetry.sdk.language"

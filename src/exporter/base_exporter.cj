@@ -25,15 +25,17 @@ package exporter
 
 from std import collection.concurrent.ConcurrentHashMap
 from std import regex.*
+import api.metric.SdkDataformat
 
 public abstract class BaseExporter {
     private let resource: IResource
     private var timeOutValue: Int64 = 3000
     private var connectorHostValue: String = "http://localhost:8900"
-    private var connectorValue: ?(String, Bool) = None
+    private var connectorValue: ?(String, SdkDataformat) = None
     private var headerValue: HashMap<String, String> = HashMap<String, String>()
     private static let logger = LoggerFactory.instance(name: "exporter.BaseExporter")
     public init(resource: IResource) {
+        Consts.CURRENT_RESOURCE = resource
         this.resource = resource
     }
     protected open prop name: String
@@ -65,7 +67,7 @@ public abstract class BaseExporter {
             headerValue = value
         }
     }
-    public mut open prop connector: ?(String, Bool) {
+    public mut open prop connector: ?(String, SdkDataformat) {
         get() {
             return connectorValue
         }
@@ -77,17 +79,19 @@ public abstract class BaseExporter {
         let rootArray = JsonArray()
         for (trace in traces) {
             if (let Some(v) <- connector) {
-                if (v[1]) {
+                if (v[1].value() == SdkDataformat.OT.value()) {
                     rootArray.add(otTrace(trace))
                 } else {
-                    rootArray.add(trace.toJson())
+                    let json = trace.toJson()
+                    json.asObject().put("resource", this.resource.getAttributes().serialize().toJson())
+                    rootArray.add(json)
                 }
             } else {
                 rootArray.add(otTrace(trace))
             }
         }
         if (let Some(v) <- connector) {
-            if (v[1]) {
+            if (v[1].value() == SdkDataformat.OT.value()) {
                 connectorHost = "${v[0]}/api/v1/traces/ot"
             } else {
                 connectorHost = "${v[0]}/api/v1/traces"
@@ -96,15 +100,17 @@ public abstract class BaseExporter {
         return rootArray
     }
     protected func getMetricArray(metrics: ConcurrentHashMap<String, MetricData>) {
+        let rootJson = JsonObject()
+        rootJson.put("resource", this.resource.getAttributes().serialize().toJson())
         let rootArray = JsonArray()
         for ((k, v) in metrics) {
             if (let Some(c) <- connector) {
-                if (c[1]) {
+                if (c[1].value() == SdkDataformat.OT.value()) {
                     rootArray.add(otMetric(metrics))
                 } else {
                     let metric = v.toJson().asArray()
                     if (metric.size() > 0) {
-                        rootArray.add(v.toJson().asArray())
+                        rootArray.add(metric)
                     }
                 }
             } else {
@@ -112,13 +118,16 @@ public abstract class BaseExporter {
             }
         }
         if (let Some(v) <- connector) {
-            if (v[1]) {
+            if (v[1].value() == SdkDataformat.OT.value()) {
                 connectorHost = "${v[0]}/api/v1/metrics/ot"
             } else {
                 connectorHost = "${v[0]}/api/v1/metrics"
             }
         }
-        return rootArray
+        if (rootArray.size() > 0) {
+            rootJson.put("metric", rootArray)
+        }
+        return rootJson
     }
     protected func otTrace(trace: ITracer) {
         //构建trace

@@ -76,12 +76,6 @@ public class Worker <: IWorker {
     public override func run(): Unit {
         let f = spawn {
              =>
-            if (let Some(v) <- exporter.connector) {
-                Consts.OT_EXPOTOR.set(v[1])
-            } else {
-                logger.info("metric exporter not set connector default ot metric.")
-                Consts.OT_EXPOTOR.set(true)
-            }
             Thread.currentThread.name = "metricReader_worker_thread"
             logger.info("metric [MetricReader] start.")
             while (true) {

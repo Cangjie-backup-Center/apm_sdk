@@ -31,12 +31,10 @@ import api.metric.state.MeterProviderSharedState
 import exporter.metric.MetricExporter
 
 public class MeterProvider <: AbstractMeterProvider {
-    private let config: CommonConfig
     private let reader: AbstractMetricReader
     private let clock: IClock
     private let meterProviderSharedState: MeterProviderSharedState
-    public init(config: CommonConfig, reader: AbstractMetricReader, clock: IClock) {
-        this.config = config
+    public init(reader: AbstractMetricReader, clock: IClock) {
         this.reader = reader
         this.clock = clock
         let startEpochNanos = clock.now();
@@ -57,13 +55,8 @@ public class MeterProvider <: AbstractMeterProvider {
 }
 public sealed class MeterProviderBuilder {
     private var clock = IClock.getDefault()
-    private var config = CommonConfig()
     private var reader: AbstractMetricReader = MetricReader.builder(MetricExporter.builder(Consts.SDK_RESOURCE).build()).
         build()
-    public func setConfig(config: CommonConfig) {
-        this.config = config
-        return this;
-    }
     public func setClock(clock: IClock) {
         this.clock = clock
         return this;
@@ -73,6 +66,6 @@ public sealed class MeterProviderBuilder {
         return this;
     }
     public func build() {
-        return MeterProvider(config, reader, clock)
+        return MeterProvider(reader, clock)
     }
 }

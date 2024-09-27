@@ -53,10 +53,9 @@ public class MetricConst {
     public static let THREAD_BLOCKING_COUNT = MetricConst("cjvm.thread.blocking.count", "阻塞线程数量", "个")
     public static let TRACE_QUEUE_SIZE = MetricConst("trace.queue.size", "The number of spans queued", "个")
     public static let TRACE_PROCESSED_SPANS = MetricConst("trace.processed.spans","The number of spans processed by the BatchProcessor.", "个")
-    public static let INTERNAL_SPAN_TIMESTAP_SIZE = MetricConst("internal.span.timestap.size", "span时间戳数量", "个")
+    public static let INTERNAL_SPAN_TIMESTAMP_SIZE = MetricConst("internal.span.timestamp.size", "span时间戳数量", "个")
     public static let INTERNAL_INDENT_SIZE = MetricConst("internal.indent.size", "indent数量", "个")
     public static let INTERNAL_SEQUENCE_SIZE = MetricConst("internal.sequence.size", "sequence数量", "个")
-    public static let INTERNAL_SPAN_TYPE_SIZE = MetricConst("internal.span.type.size", "span类型数量", "个")
 
     public prop key: String {
         get() {

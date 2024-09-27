@@ -78,11 +78,10 @@ public class Scope <: IScope {
         //清理对象
         SAMPLER_DATA_FLAG.set(None)
         SAMPLER_FLAG.set(None)
-        Consts.SPAN_TYPE.remove(segmentId)
         Consts.SEQUENCE.remove(segmentId)
         Consts.INDENT.remove(segmentId)
         Tracer.current().finish()
-        Consts.SPAN_TIMESTAP.remove(segmentId)
+        Consts.SPAN_TIMESTAMP.remove(segmentId)
         META_SPAN.set(None)
     }
     public override func close(): Unit {
