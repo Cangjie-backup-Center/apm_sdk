@@ -46,7 +46,7 @@ public open class Event <: Serializable<Event> {
     public func otSerialize(): DataModel {
         let dm = DataModelStruct().add(field<String>("name", this.name)).add(
             field<String>("timeUnixNano", CommonUtils.nanoString(this.time))).toJson().asObject()
-        if (tags.otSerialize().size() > 0) {
+        if (tags.size() > 0) {
             dm.put("attributes", this.tags.otSerialize())
         }
         return DataModel.fromJson(dm)
@@ -54,7 +54,7 @@ public open class Event <: Serializable<Event> {
     public override func serialize(): DataModel {
         let dm = DataModelStruct().add(field<String>("name", this.name)).add(
             field<Int64>("time", this.time.toMilliseconds())).toJson().asObject()
-        if (tags.otSerialize().size() > 0) {
+        if (tags.size() > 0) {
             dm.put("tags", this.tags.serialize().toJson())
         }
         return DataModel.fromJson(dm)

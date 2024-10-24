@@ -30,7 +30,6 @@ from std import collection.concurrent.ConcurrentHashMap
    数据上报接口
  */
 public interface IMetricExporter {
-    mut open prop connector: ?(String, SdkDataformat)
     func export(metrics: ConcurrentHashMap<String, MetricData>): Bool
     func shutdown(): Bool
 }

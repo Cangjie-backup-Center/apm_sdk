@@ -39,6 +39,7 @@ public class Consts {
     public static let INSTNACE_ID: String = "instanceId"
     public static let TRACE_STATE: String = "tracestate"
     public static let TRACE_PARENT: String = "traceparent"
+    public static let WEBGATE_HOST: String = "webgate.host"
     public static let AGENT_VERSION: String = "agent.version"
     public static let WEBGATE_TRACE_STATE: String = "webgate-tracestate"
     public static let WEBGATE_TRACE_PARENT: String = "webgate-traceparent"
@@ -49,6 +50,8 @@ public class Consts {
     public static let INDENT = ConcurrentHashMap<String, AtomicInt32>()
     public static let SEQUENCE = ConcurrentHashMap<String, AtomicInt32>()
     public static let SPAN_TIMESTAMP = ConcurrentHashMap<String, HashMap<Int32, Int64>>()
+    public static var OT_TRACE_EXPOTOR = false
+    public static var OT_METRIC_EXPOTOR = false
     public static func getResource(): IResource {
         let resource = CURRENT_RESOURCE.getOrThrow()
         return resource

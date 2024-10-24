@@ -46,17 +46,29 @@ public class TraceExporter <: BaseExporter & IExporter {
     }
     public override func export(traces: ArrayList<ITracer>): Bool {
         //转发请求至 apm connector
+        let body = super.getTraceArray(traces)
         if (let Some(v) <- super.connector) {
-            let body = super.getTraceArray(traces).toString()
-            var json = HttpClient.post(super.connectorHost, body: body)
-            logger.debug("exportor connector trace: ${json}")
-            /* logger.error("exportor connector trace: ${body}") */
+            var response = HttpClient.post(super.connectorHost, body: body.toString())
+            logger.debug("exportor connector trace: ${response}")
             return true
         }
+        //尝试上报wg
+        try {
+            let wgExporter = WgExporter.getInstance()
+            let response = HttpClient.post(
+                "${wgExporter.host}/traces/${wgExporter.instanceId}",
+                body: body.toString()
+            )
+            logger.debug("wg exportor trace: ${response}")
+            return true
+        } catch (e: Exception) {
+            logger.warn("exportor wg [trace] error, next write file ${e.message}")
+        }
+        //写文件
         FileUtils.rorate(
             FileType.TRACE,
             callback: {
-                writter => for (trace in super.getTraceArray(traces).getItems()) {
+                writter => for (trace in body.getItems()) {
                     //文件写入trace数据
                     writter.writeln(trace)
                     writter.flush()
@@ -85,13 +97,13 @@ public class TraceExporterBuilder {
         exporter.header = header
         return this
     }
-    public func setConnector(connector: (String, SdkDataformat)) {
+    public func setConnector(connector: String) {
         exporter.connector = connector
         return this
     }
     public func build() {
         if (let Some(v) <- exporter.connector) {
-            CommonUtils.OT_TRACE_EXPOTOR = v[1].value() == SdkDataformat.OT.value()
+            Consts.OT_TRACE_EXPOTOR = true
         }
         return exporter
     }

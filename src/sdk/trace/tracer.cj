@@ -94,13 +94,15 @@ public class Tracer <: ITracer & Serializable<ITracer> {
         Consts.SPAN_TIMESTAMP.put(segmentId, HashMap<Int32, Int64>())
         CommonUtils.SPAN_INCETMENT.set(AtomicInt64(0))
         if (tracestate.isEmpty()) {
-            let resource = Consts.getResource();
+            let resource = Consts.getResource()
             tracestate.put("traceId", this.id)
             tracestate.put("parentTraceSegmentId", this.segmentId)
             tracestate.put("networkAddressUsedAtPeer", CommonUtils.systemIp())
             tracestate.put("parentService", resource.getAttribute(ResourceAttributes.SERVICE))
             tracestate.put("parentServiceInstance", resource.getAttribute(ResourceAttributes.SERVICE_INSTANCE))
         }
+        //scope--attributes内新增扩展字段
+        this.instrumentationScopeInfo.getAttributes().addString("segmentId", this.segmentId).addAll(tracestate)
     }
     public override func spanBuilder(operation: String): ISpanBuilder {
         //不能在构造函数内设置，避免初始化trace跟启动span线程不一样
@@ -109,9 +111,9 @@ public class Tracer <: ITracer & Serializable<ITracer> {
     }
     public override func serialize(): DataModel {
         let dm = DataModelStruct().add(field<String>("traceId", this.id)).add(field<String>("traceKind", this.traceKind)
-        ).add(field<String>("traceSegmentId", this.segmentId)).add(field<ArrayList<ISpan>>("spans", this.spans)).add(
-            field<ArrayList<Stack>>("stackList", this.stackList)).add(
-            field<HashMap<String, String>>("refs", this.tracestate))
+        ).add(field<String>("segmentId", this.segmentId)).add(field<String>("threadId", this.threadId)).add(
+            field<String>("processId", this.processId)).add(field<ArrayList<ISpan>>("spans", this.spans)).add(
+            field<ArrayList<Stack>>("stackList", this.stackList))
         return dm;
     }
     public static func deserialize(dm: DataModel): ITracer {

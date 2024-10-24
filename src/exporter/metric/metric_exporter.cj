@@ -31,6 +31,7 @@ import exporter.BaseExporter
 import api.resource.IResource
 import sdk.common.util.*
 import api.metric.SdkDataformat
+import exporter.WgExporter
 
 public class MetricExporter <: BaseExporter & IMetricExporter {
     private static let logger = LoggerFactory.instance(name: "exporter.metric.MetricHttpExporter")
@@ -44,22 +45,35 @@ public class MetricExporter <: BaseExporter & IMetricExporter {
     }
     public override func export(metrics: ConcurrentHashMap<String, MetricData>): Bool {
         //转发请求至 apm connector
+        let body = super.getMetricArray(metrics)
         if (let Some(v) <- super.connector) {
-            let body = super.getMetricArray(metrics).toString()
-            var json = HttpClient.post(super.connectorHost, body: body)
-            /* let body = super.getMetricArray(metrics).toString()
-               logger.error("exportor connector metric: ${body}") */
+            var response = HttpClient.post(super.connectorHost, body: body.toString())
+            logger.debug("exportor connector metric: ${response}")
             return true
         }
+        //尝试上报wg
+        try {
+            let wgExporter = WgExporter.getInstance()
+            //空指标过滤
+            if (body.size() > 0) {
+                let json = HttpClient.post(
+                    "${wgExporter.host}/metrics/${wgExporter.instanceId}",
+                    body: body.toString()
+                )
+                logger.debug("wg exportor metric: ${json}")
+            }
+            return true
+        } catch (e: Exception) {
+            logger.warn("exportor wg [metric] error, next write file ${e.message}")
+        }
+        //写文件
         FileUtils.rorate(
             FileType.METRIC,
             callback: {
-                writter => if (let Some(v) <- super.getMetricArray(metrics).get("metrics")) {
-                    for (metric in v.asArray().getItems()) {
-                        //文件写入metric数据
-                        writter.writeln(metric)
-                        writter.flush()
-                    }
+                writter => for (metric in body.getItems()) {
+                    //文件写入metric数据
+                    writter.writeln(metric)
+                    writter.flush()
                 }
             }
         )
@@ -85,13 +99,13 @@ public class MetricExporterBuilder {
         exporter.header = header
         return this;
     }
-    public func setConnector(connector: (String, SdkDataformat)) {
+    public func setConnector(connector: String) {
         exporter.connector = connector
         return this
     }
     public func build() {
         if (let Some(v) <- exporter.connector) {
-            CommonUtils.OT_METRIC_EXPOTOR = v[1].value() == SdkDataformat.OT.value()
+            Consts.OT_METRIC_EXPOTOR = true
         }
         return exporter
     }

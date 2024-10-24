@@ -23,15 +23,28 @@
 
 package exporter
 
-public open class BaseHttpExporter {
+public open class WgExporter {
     private static let logger = LoggerFactory.instance(name: "exporter.BaseExporter")
-    protected let schemaUrl: String
+    private let schemaUrl: String
     protected let startTime: Int64
     protected var optionInstanceId: ?String = None
     private static let REGISTERED = AtomicBool(false)
     private static let UNREGISTERED = AtomicBool(false)
-    protected init(resource: IResource) {
-        this.schemaUrl = resource.getSchemaUrl()
+    private static let INSTANCE = AtomicOptionReference<WgExporter>()
+    public static func getInstance(): WgExporter {
+        var wgExporter = INSTANCE.load()
+        if (let Some(v) <- wgExporter) {
+            return v
+        }
+        wgExporter = WgExporter()
+        if (INSTANCE.compareAndSwap(None, wgExporter)) {
+            return wgExporter.getOrThrow()
+        }
+        throw UnsupportedException("get instance error.")
+    }
+    private init() {
+        let resource = Consts.getResource()
+        this.schemaUrl = resource.getAttributes().get(Consts.WEBGATE_HOST, "http://127.0.0.1:6109")
         this.startTime = CommonUtils.timestamp()
         if (!REGISTERED.compareAndSwap(false, true)) {
             return
@@ -46,13 +59,13 @@ public open class BaseHttpExporter {
             FileType.RESOURCE,
             {
                 instanceId => HttpClient.post(
-                    "${resource.getSchemaUrl()}/instances/register/${instanceId}",
+                    "${schemaUrl}/instances/register/${instanceId}",
                     body: instance
                 )
             },
             {
-                 => HttpClient.post("${resource.getSchemaUrl()}/instances/register", body: instance).get("data").
-                    getOrThrow().asObject().get(Consts.INSTNACE_ID).getOrThrow().asString().toString()
+                 => HttpClient.post("${schemaUrl}/instances/register", body: instance).get("data").getOrThrow().asObject(
+                    ).get(Consts.INSTNACE_ID).getOrThrow().asString().toString()
             }
         )
         this.optionInstanceId = id
@@ -64,7 +77,7 @@ public open class BaseHttpExporter {
                 let heart = common.toString()
                 try {
                     //心跳上报 
-                    HttpClient.post("${resource.getSchemaUrl()}/instances/heartbeat/${id}", body: heart)
+                    HttpClient.post("${schemaUrl}/instances/heartbeat/${id}", body: heart)
                 } catch (e: Exception) {
                     logger.error("instance ${id} heartbeat error.", e)
                     sleep(4 * Duration.millisecond)
@@ -74,9 +87,14 @@ public open class BaseHttpExporter {
             }
         }
     }
-    protected prop instanceId: String {
+    public prop instanceId: String {
         get() {
             return this.optionInstanceId.getOrThrow()
+        }
+    }
+    public prop host: String {
+        get() {
+            return this.schemaUrl
         }
     }
     protected func unregister(): Bool {

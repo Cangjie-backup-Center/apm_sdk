@@ -18,6 +18,9 @@ public class InstrumentationScopeInfo <: Serializable<InstrumentationScopeInfo> 
     public func getSchemaUrl(): ?String {
         return this.schemaUrl
     }
+    public func getAttributes(): Attributes {
+        return this.attributes
+    }
     public override func serialize(): DataModel {
         let data = JsonObject()
         data.put("name", JsonString(this.name))

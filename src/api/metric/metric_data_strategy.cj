@@ -23,6 +23,8 @@
 
 package api.metric
 
+from std import math.*
+
 public class MetricContext<T> {
     private let strategy: MetricStrategy<T>
     private static let INSTANCE = AtomicOptionReference<MetricContext<T>>()
@@ -38,11 +40,11 @@ public class MetricContext<T> {
         throw UnsupportedException("get instance error.")
     }
     private init() {
-        if (CommonUtils.OT_METRIC_EXPOTOR) {
+        if (Consts.OT_METRIC_EXPOTOR) {
             this.strategy = OtMetricStrategy<T>()
             return
         }
-        this.strategy = SwMetricStrategy<T>()
+        this.strategy = WgMetricStrategy<T>()
     }
     public func counterPointData(data: CounterPointData<T>): DataModel {
         return strategy.counterPointData(data)
@@ -113,23 +115,25 @@ public class OtMetricStrategy<T> <: MetricStrategy<T> {
     }
 }
 
-public class SwMetricStrategy<T> <: MetricStrategy<T> {
+public class WgMetricStrategy<T> <: MetricStrategy<T> {
     public func counterPointData(data: CounterPointData<T>): DataModel {
         let stuct = DataModelStruct()
         let value = data.value
         if (value is Int64) {
-            stuct.add(field<Int64>("asInt", (value as Int64).getOrThrow()))
+            stuct.add(field<Int64>("value", (value as Int64).getOrThrow()))
         } else if (value is Float64) {
-            stuct.add(field<Float64>("asDouble", (value as Float64).getOrThrow()))
+            stuct.add(field<Float64>("value", (value as Float64).getOrThrow()))
         }
-        stuct.add(field<Int64>("timestamp", data.startEpochNanos)).add(field<Attributes>("tags", data.attributes))
+        stuct.add(field<Int64>("timestamp", data.startEpochNanos / 1000000)).add(
+            field<Attributes>("tags", data.attributes))
         return stuct
     }
     public func histogramPointData(data: HistogramPointData): DataModel {
         let stuct = DataModelStruct().add(field<Float64>("sum", data.sum)).add(field<Float64>("max", data.maxValue)).add(
             field<Float64>("min", data.minValue)).add(field<Int64>("count", data.count)).add(
             field<Array<Int64>>("counts", data.counts)).add(field<ArrayList<Float64>>("boundaries", data.boundaries))
-        stuct.add(field<Int64>("timestamp", data.startEpochNanos)).add(field<Attributes>("tags", data.attributes))
+        stuct.add(field<Int64>("timestamp", data.startEpochNanos / 1000000)).add(
+            field<Attributes>("tags", data.attributes))
         return stuct
     }
     public func metricData(metricData: MetricData): DataModel {
@@ -144,8 +148,8 @@ public class SwMetricStrategy<T> <: MetricStrategy<T> {
                 if (let Some(v) <- tags) {
                     tagValue = v.asObject()
                 }
-                /* tagValue.put("unit", JsonString(metricData.unit))
-                   tagValue.put("metric_type", JsonString(metricData.dataType.value())) */
+                tagValue.put("unit", JsonString(metricData.unit))
+                tagValue.put("metric_type", JsonString(metricData.dataType.value()))
                 tagValue.put("description", JsonString(metricData.description))
                 x.asObject().put("tags", tagValue)
             }

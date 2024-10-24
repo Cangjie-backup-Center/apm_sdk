@@ -25,6 +25,7 @@ package api.trace
 
 from serialization import serialization.*
 from encoding import json.*
+from std import convert.*
 
 public class SpanContext <: Serializable<SpanContext> & ToString {
     private let traceId: String
@@ -84,7 +85,13 @@ public class SpanContext <: Serializable<SpanContext> & ToString {
     public func getSpanId(): String {
         return this.spanId;
     }
-
+    public func getShortSpanId(): (String, Int64) {
+        let option = this.spanId.indexOf("_")
+        if (let Some(start) <- option) {
+            return (this.spanId[0..start], Int64.parse(this.spanId[start + 1..this.spanId.size]))
+        }
+        throw UnsupportedException("span is invalid.")
+    }
     public func getTraceFlags(): Int64 {
         return this.traceFlags;
     }

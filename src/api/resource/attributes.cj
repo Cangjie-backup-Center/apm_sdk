@@ -57,10 +57,13 @@ public class Attributes <: Serializable<Attributes> & Hashable & Equatable<Attri
         this.addBool(key, value)
     }
     public func get(key: String) {
+        return this.get(key, "Undefined")
+    }
+    public func get(key: String, default: String) {
         if (let Some(v) <- this.json.get(key)) {
             return v.asString().getValue()
         }
-        return "Undefined"
+        return default
     }
     public func clear() {
         this.json.getFields().clear()
@@ -101,6 +104,14 @@ public class Attributes <: Serializable<Attributes> & Hashable & Equatable<Attri
     }
     public func exists(key: String): Bool {
         return !this.json.get(key).isNone()
+    }
+    public func addAll(value: HashMap<String, String>) {
+        if (!value.isEmpty()) {
+            for ((k, v) in value) {
+                this.json.put(k, JsonString(v))
+            }
+        }
+        return this
     }
     public func addAll(value: Attributes) {
         if (value.getAll().size() > 0) {

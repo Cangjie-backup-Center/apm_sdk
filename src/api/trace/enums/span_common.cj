@@ -37,4 +37,10 @@ public enum RefType {
             case CrossThread => return "CrossThread"
         }
     }
+    public func name(): String {
+        match (this) {
+            case CrossProcess => return "CORSS_PROCESS"
+            case CrossThread => return "CORSS_THREAD"
+        }
+    }
 }

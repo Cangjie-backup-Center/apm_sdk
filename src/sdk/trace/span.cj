@@ -54,7 +54,7 @@ public class Span <: ISpan {
     private let tags: Attributes
     public static let logger = LoggerFactory.instance(name: "sdk.trace.Span")
     private let config: CommonConfig
-    private let scope = Scope.getInstance();
+    private let scope = Scope.getInstance()
     //声明上报的span对象
     public init(
         spanContext: SpanContext,
@@ -122,7 +122,18 @@ public class Span <: ISpan {
         return this.spanContext;
     }
     public override func getParentId(): String {
-        return this.parentId;
+        let option = this.parentId.indexOf("_")
+        if (let Some(start) <- option) {
+            return this.parentId[0..start]
+        }
+        return this.parentId
+    }
+    public func getShortParentId(): (String, Int64) {
+        let option = this.parentId.indexOf("_")
+        if (let Some(start) <- option) {
+            return (this.parentId[0..start], Int64.parse(this.parentId[start + 1..this.parentId.size]))
+        }
+        throw UnsupportedException("parent span is invalid.")
     }
     private func setParent(context: Context) {
         Context.set(context)
@@ -203,8 +214,8 @@ public class Span <: ISpan {
     }
 
     public override func serialize(): DataModel {
-        return DataModelStruct().add(field<String>("spanId", this.spanContext.getSpanId())).add(
-            field<String>("parentSpanId", this.parentId)).add(field<Int32>("indent", this.indent)).add(
+        return DataModelStruct().add(field<String>("spanId", this.spanContext.getShortSpanId()[0])).add(
+            field<String>("parentSpanId", getShortParentId()[0])).add(field<Int32>("indent", this.indent)).add(
             field<Int32>("sequence", this.sequence)).add(field<ArrayList<Link>>("links", this.links)).add(
             field<String>("statusCode", this.statusCode.value())).add(field<String>("spanType", this.spanType.value())).
             add(field<String>("kind", this.kind.value())).add(field<String>("statusMsg", this.statusMsg)).add(
@@ -244,14 +255,15 @@ public class Span <: ISpan {
             this.operation,
             this.kind,
             this.spanContext,
-            this.parentId,
+            getShortParentId(),
             this.startTime,
             this.endTime,
             this.tags,
             this.events,
             this.links,
             this.statusCode,
-            this.statusMsg
+            this.statusMsg,
+            this.spanType
         )
     }
 }

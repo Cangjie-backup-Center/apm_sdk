@@ -66,7 +66,6 @@ public interface ISpan <: Serializable<ISpan> & ToString {
         return this
     }
     func toSpanData(): ISpanData
-
     override func serialize(): DataModel {
         return DataModelStruct()
     }

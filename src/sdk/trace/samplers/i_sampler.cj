@@ -76,13 +76,19 @@ public class GloabalRatioBasedSampler <: ISampler {
     private let ratio: Int64
     private let description: String
     private var scope = AtomicInt64(0)
-    private let base = 100
+    private var base = 100
     private var left: Int64 = 0
     private var ratioFloat: Float64
     private let mtx = ReentrantMutex()
-    //采样率精度1/10000检测，做大支持小数点后4
+    //采样率精度1/10000检测，最大支持小数点后4
     public init(ratioFloat: Float64) {
         this.ratioFloat = ratioFloat
+        if (ratioFloat < 0.01) {
+            base *= 10
+        }
+        if (ratioFloat < 0.001) {
+            base *= 100
+        }
         this.ratio = Int64.parse((ratioFloat * Float64.parse(base.toString())).format("0.0"))
         this.left = base - ratio
         this.description = "GloabalRatioBased{" + ratio.toString() + "}"

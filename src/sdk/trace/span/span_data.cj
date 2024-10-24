@@ -34,7 +34,7 @@ public class SpanData <: ISpanData & Serializable<SpanData> {
     private let name: String
     private let kind: SpanKind
     private let context: SpanContext
-    private let parentId: String
+    private let parentId: (String, Int64)
     private let startTime: String
     private let endTime: String
     private let attributes: Attributes
@@ -42,18 +42,20 @@ public class SpanData <: ISpanData & Serializable<SpanData> {
     private let links: ArrayList<Link>
     private var statusCode: SpanStatus
     private var statusMsg: String
+    private let spanType: SpanType
     public init(
         name: String,
         kind: SpanKind,
         context: SpanContext,
-        parentId: String,
+        parentId: (String, Int64),
         startTime: Duration,
         endTime: Duration,
         attributes: Attributes,
         events: ArrayList<Event>,
         links: ArrayList<Link>,
         statusCode: SpanStatus,
-        statusMsg: String
+        statusMsg: String,
+        spanType: SpanType
     ) {
         this.name = name
         this.kind = kind
@@ -66,17 +68,23 @@ public class SpanData <: ISpanData & Serializable<SpanData> {
         this.links = links
         this.statusCode = statusCode
         this.statusMsg = statusMsg
+        this.spanType = spanType
     }
     public override func serialize(): DataModel {
         let dm = DataModelStruct().add(field<String>("name", this.name)).add(field<String>("kind", this.kind.value())).
             add(field<String>("traceId", this.context.getTraceId())).add(
-            field<String>("spanId", this.context.getSpanId())).add(field<String>("parentSpanId", this.parentId)).add(
-            field<String>("startTimeUnixNano", this.startTime)).add(field<String>("endTimeUnixNano", this.endTime)).add(
-            field<ArrayList<Link>>("links", this.links)).toJson().asObject()
+            field<String>("spanId", this.context.getShortSpanId()[0])).add(
+            field<String>("parentSpanId", this.parentId[0])).add(field<String>("startTimeUnixNano", this.startTime)).add(
+            field<String>("endTimeUnixNano", this.endTime)).toJson().asObject()
         let status = JsonObject()
         status.put("message", JsonString(this.statusMsg))
         status.put("code", JsonString(this.statusCode.value()))
         dm.put("status", status)
+        //扩展字段开始
+        attributes.addString("spanType", this.spanType.value())
+        attributes.addInt("shortSpanId", this.context.getShortSpanId()[1])
+        attributes.addInt("shortParentId", this.parentId[1])
+        //扩展字段结束
         if (attributes.otSerialize().size() > 0) {
             dm.put("attributes", this.attributes.otSerialize())
         }
@@ -87,7 +95,14 @@ public class SpanData <: ISpanData & Serializable<SpanData> {
             }
             dm.put("events", eventArray)
         }
-        return DataModel.fromJson(dm);
+        if (links.size > 0) {
+            let linkArray = JsonArray()
+            for (x in links) {
+                linkArray.add(x.otSerialize().toJson())
+            }
+            dm.put("links", linkArray)
+        }
+        return DataModel.fromJson(dm)
     }
     public static func deserialize(dm: DataModel): SpanData {
         let dms = match (dm) {
