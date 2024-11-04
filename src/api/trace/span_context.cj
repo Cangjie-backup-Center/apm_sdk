@@ -85,7 +85,13 @@ public class SpanContext <: Serializable<SpanContext> & ToString {
     public func getSpanId(): String {
         return this.spanId;
     }
-    public func getShortSpanId(): (String, Int64) {
+    public func getLongSpanId(): String {
+        return getUnionSpan()[0]
+    }
+    public func getShortSpanId(): Int64 {
+        return getUnionSpan()[1]
+    }
+    private func getUnionSpan(): (String, Int64) {
         let option = this.spanId.indexOf("_")
         if (let Some(start) <- option) {
             return (this.spanId[0..start], Int64.parse(this.spanId[start + 1..this.spanId.size]))

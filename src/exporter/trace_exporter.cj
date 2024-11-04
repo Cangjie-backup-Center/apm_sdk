@@ -62,7 +62,7 @@ public class TraceExporter <: BaseExporter & IExporter {
             logger.debug("wg exportor trace: ${response}")
             return true
         } catch (e: Exception) {
-            logger.warn("exportor wg [trace] error, next write file ${e.message}")
+            logger.warn("exportor wg [trace] igore, prepare write file ${e.message}")
         }
         //写文件
         FileUtils.rorate(

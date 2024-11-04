@@ -73,7 +73,7 @@ public class SpanData <: ISpanData & Serializable<SpanData> {
     public override func serialize(): DataModel {
         let dm = DataModelStruct().add(field<String>("name", this.name)).add(field<String>("kind", this.kind.value())).
             add(field<String>("traceId", this.context.getTraceId())).add(
-            field<String>("spanId", this.context.getShortSpanId()[0])).add(
+            field<String>("spanId", this.context.getLongSpanId())).add(
             field<String>("parentSpanId", this.parentId[0])).add(field<String>("startTimeUnixNano", this.startTime)).add(
             field<String>("endTimeUnixNano", this.endTime)).toJson().asObject()
         let status = JsonObject()
@@ -82,7 +82,7 @@ public class SpanData <: ISpanData & Serializable<SpanData> {
         dm.put("status", status)
         //扩展字段开始
         attributes.addString("spanType", this.spanType.value())
-        attributes.addInt("shortSpanId", this.context.getShortSpanId()[1])
+        attributes.addInt("shortSpanId", this.context.getShortSpanId())
         attributes.addInt("shortParentId", this.parentId[1])
         //扩展字段结束
         if (attributes.otSerialize().size() > 0) {

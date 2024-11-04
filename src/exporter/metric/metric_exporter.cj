@@ -30,7 +30,6 @@ from encoding import json.*
 import exporter.BaseExporter
 import api.resource.IResource
 import sdk.common.util.*
-import api.metric.SdkDataformat
 import exporter.WgExporter
 
 public class MetricExporter <: BaseExporter & IMetricExporter {
@@ -64,7 +63,7 @@ public class MetricExporter <: BaseExporter & IMetricExporter {
             }
             return true
         } catch (e: Exception) {
-            logger.warn("exportor wg [metric] error, next write file ${e.message}")
+            logger.warn("exportor wg [metric] igore, prepare write file ${e.message}")
         }
         //写文件
         FileUtils.rorate(

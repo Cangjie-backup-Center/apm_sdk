@@ -52,9 +52,14 @@ public class HttpClient {
             "Content-Type",
             "application/json;charset=UTF-8"
         ).build()
-        let response = client.send(req)
+        let response: HttpResponse
+        try {
+            response = client.send(req)
+        } catch (x: Exception) {
+            throw ResponseException("reques ${url} fail,please try again")
+        }
         if (response.status != 200) {
-            throw ResponseException("get url:${url} error response [${response.status}].")
+            throw ResponseException("reques ${url} fail.")
         }
         let reader = StringReader(response.body)
         let json = reader.readToEnd()
@@ -78,7 +83,12 @@ public class HttpClient {
             "Content-Type",
             "application/json;charset=UTF-8"
         ).build()
-        let response = client.send(req)
+        let response: HttpResponse
+        try {
+            response = client.send(req)
+        } catch (x: Exception) {
+            throw ResponseException("reques ${url} fail.")
+        }
         if (response.status != 200) {
             throw ResponseException("post url:${url} error response [${response.status}].")
         }
@@ -104,7 +114,13 @@ public class HttpClient {
             "Content-Type",
             "application/json;charset=UTF-8"
         ).build()
-        let response = client.send(req)
+        let response: HttpResponse
+        try {
+            response = client.send(req)
+        } catch (x: Exception) {
+            throw ResponseException("reques ${url} fail.")
+            return JsonObject()
+        }
         if (response.status != 200) {
             throw ResponseException("put url:${url} error response [${response.status}].")
         }

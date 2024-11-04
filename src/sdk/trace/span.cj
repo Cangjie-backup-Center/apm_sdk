@@ -214,7 +214,7 @@ public class Span <: ISpan {
     }
 
     public override func serialize(): DataModel {
-        return DataModelStruct().add(field<String>("spanId", this.spanContext.getShortSpanId()[0])).add(
+        return DataModelStruct().add(field<String>("spanId", this.spanContext.getLongSpanId())).add(
             field<String>("parentSpanId", getShortParentId()[0])).add(field<Int32>("indent", this.indent)).add(
             field<Int32>("sequence", this.sequence)).add(field<ArrayList<Link>>("links", this.links)).add(
             field<String>("statusCode", this.statusCode.value())).add(field<String>("spanType", this.spanType.value())).

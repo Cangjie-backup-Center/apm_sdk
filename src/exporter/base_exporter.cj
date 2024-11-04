@@ -25,7 +25,6 @@ package exporter
 
 from std import collection.concurrent.ConcurrentHashMap
 from std import regex.*
-import api.metric.SdkDataformat
 
 public abstract class BaseExporter {
     protected let resource: IResource

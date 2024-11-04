@@ -53,10 +53,6 @@ public class W3CTraceContextPropagator <: ITextMapPropagator<Object> {
         let traceparens = context.getTraceparent()
         let tracestates = context.getTracestate()
         logger.info("inject traceparent ${traceparens}.")
-        //避免在不采样传递的适合父ID=-1用-分割的时候数据出现错乱
-        if (traceparens[2] == "-1") {
-            traceparens[2] = "0000000000000000"
-        }
         setter(carrier, Consts.TRACE_PARENT, CommonUtils.join(traceparens))
         if (!tracestates.isEmpty()) {
             let resource = Consts.getResource()

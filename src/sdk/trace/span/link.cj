@@ -43,7 +43,7 @@ public open class Link <: Serializable<Link> {
         let dm = DataModelStruct().add(field<String>("traceId", this.context.getTraceId())).add(
             field<String>("traceId", this.context.getTraceId())).add(
             field<String>("segmentId", this.context.getSegmentId())).add(
-            field<String>("spanId", this.context.getShortSpanId()[0])).add(field<Attributes>("tags", this.tags))
+            field<String>("spanId", this.context.getLongSpanId())).add(field<Attributes>("tags", this.tags))
         if (let Some(v) <- linkType) {
             dm.add(field<String>("links", v.name()))
         }
@@ -51,7 +51,7 @@ public open class Link <: Serializable<Link> {
     }
     public func otSerialize(): DataModel {
         let dm = DataModelStruct().add(field<String>("traceId", this.context.getTraceId())).add(
-            field<String>("spanId", this.context.getShortSpanId()[0])).toJson().asObject()
+            field<String>("spanId", this.context.getLongSpanId())).toJson().asObject()
         if (tags.size() > 0) {
             dm.put("attributes", this.tags.otSerialize())
         }

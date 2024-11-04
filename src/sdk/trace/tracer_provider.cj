@@ -112,7 +112,10 @@ public class TraceBuilder <: ITracerBuilder {
                     tracestate.put("parentTraceSegmentId", v.getSpanContext().getSegmentId())
                 }
             }
-            tracestate.put("parentSpanId", traceparent.get(2).getOrThrow())
+            let split = traceparent.get(2).getOrThrow()
+            if (let Some(start) <- split.indexOf("_")) {
+                tracestate.put("parentSpanId", split[start + 1..split.size])
+            }
             return Tracer(
                 traceparent.get(0).getOrThrow(),
                 traceparent.get(1).getOrThrow(),
