@@ -31,8 +31,7 @@ public class TelemetryConfig {
             "app-instance:silo"
         )
         //声明Metric输出
-        let metricExporter = MetricExporter.builder(resouce).
-            build()
+        let metricExporter = MetricExporter.builder(resouce).build()
 
         let config = CommonConfig.builder().rate(true).maxDirectory(30).filePrefix("./apm").build()
         //声明Metric执行器
@@ -41,8 +40,7 @@ public class TelemetryConfig {
         let meterProvider = MeterProvider.builder().setReader(reader).build()
 
         //声明Tracer输出
-        let tracerExporter = TraceExporter.builder(resouce).setConnector(("http://localhost:8900", SdkDataformat.SW)).
-            build()
+        let tracerExporter = TraceExporter.builder(resouce).setConnector("http://localhost:8900").build()
         //手动指定采样器采样频率，默认0.1即10%采样
         let rate = 0.2
         //声明Tracer执行器
@@ -57,4 +55,4 @@ public class TelemetryConfig {
             return OPEN_TELEMETRY
         }
     }
-}
+} 

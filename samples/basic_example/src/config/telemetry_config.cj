@@ -19,14 +19,19 @@ from net import http.HttpHeaders
 from apm_sdk import sdk.metric.*
 from apm_sdk import exporter.metric.*
 from apm_sdk import api.resource.Attributes
+from apm_sdk import api.resource.enums.ResourceAttributes
 
 public class TelemetryConfig {
     private static let OPEN_TELEMETRY: OpenTelemetry
     static init() {
         //声明resource
-        let resouce = SdkResource.create(schemaUrl: "https://opentelemetry.io/schemas/1.27.0")
+        let resouce = SdkResource.create(schemaUrl: "https://opentelemetry.io/schemas/1.27.0").attribute(
+            ResourceAttributes.SERVICE, "cangjie-skywalking").attribute(
+            ResourceAttributes.SERVICE_INSTANCE,
+            "cangjie-skywalking:silo"
+        )
         //声明Metric输出
-        let metricExporter = MetricExporter.builder(resouce).setConnector(("aaaa", false)).build()
+        let metricExporter = MetricExporter.builder(resouce).build()
 
         let config = CommonConfig.builder().rate(true).maxDirectory(30).filePrefix("./apm").build()
         //声明Metric执行器
@@ -35,7 +40,7 @@ public class TelemetryConfig {
         let meterProvider = MeterProvider.builder().setReader(reader).build()
 
         //声明Tracer输出
-        let tracerExporter = TraceExporter.builder(resouce).build()
+        let tracerExporter = TraceExporter.builder(resouce).setConnector("http://localhost:8900").build()
         //手动指定采样器采样频率，默认0.1即10%采样
         let rate = 0.2
         //声明Tracer执行器

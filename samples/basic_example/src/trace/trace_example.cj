@@ -27,15 +27,17 @@ from apm_sdk import api.trace.ISpan
 from apm_sdk import sdk.common.log.*
 from std import log.LogLevel
 from std import sync.sleep
+from std import random.*
 from std import time.{Duration, DurationExtension}
 from net import http.HttpHeaders
 from apm_sdk import api.resource.Attributes
+from apm_sdk import sdk.common.util.HttpClient
+from apm_sdk import api.trace.enums.SpanType
 /*
  * 普通实现trace 示例
  */
 public class Trace {
     private static let logger = ApmLogger("test.main")
-
     public var tracer: ITracer
     public var telemetry: OpenTelemetry
     public init() {
@@ -51,7 +53,7 @@ public class Trace {
         try (scope = rootSpan.makeCurrent()) {
             this.run()
         } finally {
-            logger.info("root span end.${rootSpan.toString()}")
+            logger.info("root span end.")
             //结束span
             rootSpan.end()
         }
@@ -67,135 +69,155 @@ public class Trace {
                 "/parent"
             )
             parentSpan.addEvent("init")
-            for (x in (0..10)) {
+            for (x in (0..2)) {
+                sleep(Random().nextInt64(1800) * Duration.millisecond)
                 //循环启动子span
-                child(x)
+                parent1(600)
             }
             parentSpan.addEvent("process", Attributes.of("key", "aaa").addInt("value", 1))
             parentSpan.addEvent("end")
         } finally {
             parentSpan.end()
-            logger.info("parent span end.${parentSpan.toString()}")
+            logger.info("parent span end.")
         }
 
         //创建span2，单个span执行场景
         let span2 = tracer.spanBuilder("/tow").addLink(parentSpan.getSpanContext()).startSpan()
         try (scope = span2.makeCurrent()) {
-            logger.info("2 span start.")
-            logger.info(
-                "####################current span ${ISpan.current().getSpanContext()},${ISpan.current().getParentId()}####################"
-            )
+            //logger.info("2 span start.")
+            //logger.info("###current span ${ISpan.current().getSpanContext()},${ISpan.current().getParentId()}#####")
+            sleep(Random().nextInt64(1800) * Duration.millisecond)
             child2(100)
         } finally {
             span2.end()
-            logger.info("2 span end.${span2.toString()}")
+            logger.info("2 span end.")
         }
-
-        //创建span3，跨线程并嵌套场景
-        spawn {
-             =>
-            //该异步线程为一个新的segment span编号从0开始
-            let t = telemetry.getTracer(parentSpan).build()
-            let span3 = t.spanBuilder("/three").startSpan()
-            try (scope = span3.makeCurrent()) {
-                logger.info("3 span start.*****************")
-                for (x in (0..2)) {
-                    child3_child(t, x)
-                }
-            } finally {
-                span3.end()
-                logger.info("3 span end.${span3.toString()}")
-            }
-        }
-        //创建span4，跨线程场景
-        spawn {
-             =>
-            //备注：全局变量会被多线程覆盖，子方法调用时慎用全局变量
-            tracer = telemetry.getTracer(span2).build()
-            let span4 = tracer.spanBuilder("/four").startSpan()
-            try (scope = span4.makeCurrent()) {
-                logger.info("4 span start.*****************")
-            } finally {
-                span4.end()
-                logger.info("4 span end.${span4.toString()}")
-            }
-        }
-
-        sleep(10 * Duration.second)
     }
-    private func child(x: Int64) {
+    private func parent1(x: Int64) {
         //创建子span
-        let spanchild = tracer.spanBuilder("/child").startSpan()
+        let spanchild = tracer.spanBuilder("/parent1").startSpan()
         try (scope = spanchild.makeCurrent()) {
-            logger.info("child ======== ${x}.")
-            child_child(x)
+            parent_child(x)
         } finally {
             spanchild.end()
-            logger.info("child end======== ${x}.${spanchild.toString()}")
+            //logger.info("child end======== ${x}.${spanchild.toString()}")
         }
     }
     private func child2(x: Int64) {
         //创建子span
-        let spanchild = tracer.spanBuilder("/child").startSpan()
+        let spanchild = tracer.spanBuilder("/child2").startSpan()
         try (scope = spanchild.makeCurrent()) {
-            logger.info("child2 ======== ${x}.")
+            //logger.info("child2 ======== ${x}.")
             child2_child(x)
         } finally {
             spanchild.end()
-            logger.info("child2 end======== ${x}.${spanchild.toString()}")
+            //logger.info("child2 end======== ${x}.${spanchild.toString()}")
         }
     }
     private func child2_child(x: Int64) {
         //创建子span
-        var spanchild = tracer.spanBuilder("/child/2").startSpan()
+        var spanchild = tracer.spanBuilder("/child2/child").startSpan()
+        spanchild.setSpanType(SpanType.EXIT)
         try (scope = spanchild.makeCurrent()) {
-            logger.info("child2_child ======== ${x}.")
+            //logger.info("child2_child ======== ${x}.")
+            //propagator()
         } finally {
             spanchild.end()
-            logger.info("child2_child end ======== ${x}.${spanchild.toString()}")
+            //logger.info("child2_child end ======== ${x}.${spanchild.toString()}")
+        }
+        //异步调用span
+        spawnSpanSingle(spanchild)
+    }
+    private func spawnSpanSingle(span: ISpan) {
+        //创建span4，跨线程场景
+        spawn {
+             =>
+            //备注：全局变量会被多线程覆盖，子方法调用时慎用全局变量
+            tracer = telemetry.getTracer(span).build()
+            let span4 = tracer.spanBuilder("cangjie/spawn_call/two").addAttribute("skywalking", true).startSpan()
+            try (scope = span4.makeCurrent()) {
+                //logger.info("4 span start.*****************")
+                sleep(Random().nextInt64(1800) * Duration.millisecond)
+                child5_child(tracer, 999)
+            } finally {
+                span4.end()
+                //logger.info("4 span end.${span4.toString()}")
+            }
         }
     }
-    private func child_child(x: Int64) {
+    private func spawnSpan(span: ISpan) {
+        //创建span3，跨线程并嵌套场景
+        spawn {
+             =>
+            //该异步线程为一个新的segment span编号从0开始
+            let t = telemetry.getTracer(span).build()
+            let span3 = t.spanBuilder("cangjie/spawn_call/one").startSpan()
+            try (scope = span3.makeCurrent()) {
+                //logger.info("3 span start.*****************")
+                for (x in (0..2)) {
+                    sleep(Random().nextInt64(10) * Duration.millisecond)
+                    child3_child(t, x)
+                }
+            } finally {
+                span3.end()
+                //logger.info("3 span end.${span3.toString()}")
+            }
+        }
+    }
+    private func parent_child(x: Int64) {
         //创建子span
-        let spanchild = tracer.spanBuilder("/child/1").startSpan()
+        let spanchild = tracer.spanBuilder("/parent/child").startSpan()
         try (scope = spanchild.makeCurrent()) {
-            logger.info("child_child ======== ${x}.")
+            //logger.info("child_child ======== ${x}.")
+            spanchild.setSpanType(SpanType.EXIT)
         } finally {
             spanchild.end()
-            logger.info("child_child end======== ${x}.${spanchild.toString()}")
+            //logger.info("child_child end======== ${x}.${spanchild.toString()}")
         }
     }
     private func child3_child(t: ITracer, x: Int64) {
         //创建子span
-        let spanchild = t.spanBuilder("/child/3").startSpan()
+        let spanchild = t.spanBuilder("/child3").startSpan()
         try (scope = spanchild.makeCurrent()) {
-            logger.info(
-                "####################current span ${ISpan.current().getSpanContext()},${ISpan.current().getParentId()}####################"
-            )
-            logger.info("child3_child ======== ${x}.")
+            //logger.info("###current span ${ISpan.current().getSpanContext()},${ISpan.current().getParentId()}###")
+            //logger.info("child3_child ======== ${x}.")
             child4_child(t, x)
         } finally {
             spanchild.end()
-            logger.info("child3_child end ======== ${x}.${spanchild.toString()}")
+            //logger.info("child3_child end ======== ${x}.${spanchild.toString()}")
         }
     }
 
     private func child4_child(t: ITracer, x: Int64) {
         //创建子span
-        let spanchild = t.spanBuilder("/child/4").startSpan()
+        let spanchild = t.spanBuilder("/child3/child").startSpan()
+        spanchild.setSpanType(SpanType.EXIT)
         try (scope = spanchild.makeCurrent()) {
-            logger.info(
-                "####################current span ${ISpan.current().getSpanContext()},${ISpan.current().getParentId()}####################"
-            )
-            sleep(1 * Duration.second)
-            logger.info("child4_child ======== ${x}.")
+            //logger.info("####current span ${ISpan.current().getSpanContext()},${ISpan.current().getParentId()}###")
+            sleep(Random().nextInt64(10) * Duration.millisecond)
+            //logger.info("child4_child ======== ${x}.")
         } finally {
             spanchild.end()
-            logger.info("child4_child end ======== ${x}.${spanchild.toString()}")
+            //logger.info("child4_child end ======== ${x}.${spanchild.toString()}")
         }
     }
 
+    private func child5_child(t: ITracer, x: Int64) {
+        //创建子span
+        let spanchild = t.spanBuilder("/child5/${x}").startSpan()
+        spanchild.setSpanType(SpanType.EXIT)
+        try (scope = spanchild.makeCurrent()) {
+            //logger.info("####current span ${ISpan.current().getSpanContext()},${ISpan.current().getParentId()}###")
+            sleep(Random().nextInt64(1800) * Duration.millisecond)
+            //logger.info("child4_child ======== ${x}.")
+            spawnSpan(spanchild)
+        } finally {
+            spanchild.end()
+            //logger.info("child4_child end ======== ${x}.${spanchild.toString()}")
+        }
+    }
     //todo:跨进程上下文传递场景
+
     private func propagator() {
         let headers = HttpHeaders()
         telemetry.getPropagators().getTextMapPropagator().inject(
@@ -205,11 +227,7 @@ public class Trace {
                 carrier, key, value => (carrier as HttpHeaders).getOrThrow().add(key, value)
             }
         )
-        telemetry.getPropagators().getTextMapPropagator().extract(
-            headers,
-            {
-                carrier, key => (carrier as HttpHeaders).getOrThrow().getFirst(key)
-            }
-        )
+        //headers为宏自动生成
+        HttpClient.post("http://localhost:9300/process", body: "{}", header: headers)
     }
 }
