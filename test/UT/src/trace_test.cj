@@ -62,7 +62,7 @@ public class TraceTest {
                 println("process spawn.")
                 sleep(100 * Duration.millisecond)
                 span_child(t)
-                @Assert(spawnSpan.getParentId(),rootSpan.getSpanContext().getSpanId())
+                @Assert(spawnSpan.getParentId(),rootSpan.getSpanContext().getLongSpanId())
                 @Assert(spawnSpan.getSpanContext().getTraceId(),rootSpan.getSpanContext().getTraceId())
             } finally {
                 spawnSpan.end()
@@ -105,9 +105,9 @@ public class TraceTest {
                 let childSpan = child(tracer)
                 if (x % 2 == 0) {
                     //parent id
-                    @Assert(parentSpan.getSpanContext().getSpanId(),childSpan.getParentId())
+                    @Assert(parentSpan.getSpanContext().getLongSpanId(),childSpan.getParentId())
                     //span id
-                    @Assert(Span.current().getSpanContext().getSpanId(),childSpan.getSpanContext().getSpanId())
+                    @Assert(Span.current().getSpanContext().getLongSpanId(),childSpan.getSpanContext().getLongSpanId())
                     //trace id
                     @Assert(parentSpan.getSpanContext().getTraceId(),childSpan.getSpanContext().getTraceId())
                     //segment id
