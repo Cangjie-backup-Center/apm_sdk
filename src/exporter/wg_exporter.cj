@@ -80,9 +80,9 @@ public open class WgExporter {
                     HttpClient.post("${schemaUrl}/instances/heartbeat/${id}", body: heart)
                 } catch (e: Exception) {
                     logger.error("instance ${id} heartbeat error.", e)
-                    sleep(4 * Duration.millisecond)
+                    sleep(3 * Duration.second)
                 } finally {
-                    sleep(1 * Duration.millisecond)
+                    sleep(5 * Duration.second)
                 }
             }
         }
