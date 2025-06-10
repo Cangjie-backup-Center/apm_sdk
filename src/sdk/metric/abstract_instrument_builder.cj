@@ -51,7 +51,7 @@ public abstract class AbstractInstrumentBuilder<BuilderT> {
 }
 
 public open class LastValueInstrument<BuilderT, T> <: AbstractInstrument<BuilderT> where BuilderT <: PointData {
-    protected let callbackList = ArrayList<((IAsyncLongMeasurement<T>) -> Unit, IAsyncLongMeasurement<T>)>()
+    protected let callbackList: ArrayList<((IAsyncLongMeasurement<T>) -> Unit, IAsyncLongMeasurement<T>)>
 
     public init(
         name: String,
@@ -63,6 +63,7 @@ public open class LastValueInstrument<BuilderT, T> <: AbstractInstrument<Builder
         aggregator: Aggregator<BuilderT>
     ) {
         super(name, description, unit, dataType, metric, temporality, aggregator, false)
+        this.callbackList = ArrayList<((IAsyncLongMeasurement<T>) -> Unit, IAsyncLongMeasurement<T>)>()
     }
     protected override func collect(): Data {
         //执行异步回调，二次给handler赋值

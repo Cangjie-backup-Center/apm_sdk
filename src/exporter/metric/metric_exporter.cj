@@ -43,8 +43,12 @@ public class MetricExporter <: BaseExporter & IMetricExporter {
         }
     }
     public override func export(metrics: ConcurrentHashMap<String, MetricData>): Bool {
-        //转发请求至 apm connector
         let body = super.getMetricArray(metrics)
+        if (super.printOnly) {
+            logger.info("exportor metric: ${body}")
+            return true
+        }
+        //转发请求至 apm connector
         if (let Some(v) <- super.connector) {
             var response = HttpClient.post(super.connectorHost, body: body.toString())
             logger.debug("exportor connector metric: ${response}")
@@ -100,6 +104,10 @@ public class MetricExporterBuilder {
     }
     public func setConnector(connector: String) {
         exporter.connector = connector
+        return this
+    }
+    public func setPrintOnly(printOnly: Bool) {
+        exporter.printOnly = printOnly
         return this
     }
     public func build() {

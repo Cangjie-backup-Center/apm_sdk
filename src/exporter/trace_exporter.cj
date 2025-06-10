@@ -45,8 +45,12 @@ public class TraceExporter <: BaseExporter & IExporter {
         }
     }
     public override func export(traces: ArrayList<ITracer>): Bool {
-        //转发请求至 apm connector
         let body = super.getTraceArray(traces)
+        if (super.printOnly) {
+            logger.info("exportor trace: ${body}")
+            return true
+        }
+        //转发请求至 apm connector
         if (let Some(v) <- super.connector) {
             var response = HttpClient.post(super.connectorHost, body: body.toString())
             logger.debug("exportor connector trace: ${response}")
@@ -99,6 +103,10 @@ public class TraceExporterBuilder {
     }
     public func setConnector(connector: String) {
         exporter.connector = connector
+        return this
+    }
+    public func setPrintOnly(printOnly: Bool) {
+        exporter.printOnly = printOnly
         return this
     }
     public func build() {
