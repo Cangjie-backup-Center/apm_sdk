@@ -31,6 +31,7 @@ public abstract class BaseExporter {
     private var timeOutValue: Int64 = 3000
     private var connectorHostValue: String = "http://localhost:8900"
     private var connectorValue: ?String = None
+    private var webgateValue: ?String = None
     private var printOnlyValue: Bool = false
     private var headerValue: HashMap<String, String> = HashMap<String, String>()
     private static let logger = LoggerFactory.instance(name: "exporter.BaseExporter")
@@ -81,6 +82,14 @@ public abstract class BaseExporter {
         }
         set(value) {
             printOnlyValue = value
+        }
+    }
+    public mut open prop webgate: ?String {
+        get() {
+            return webgateValue
+        }
+        set(value) {
+            webgateValue = value
         }
     }
     protected func getTraceArray(traces: ArrayList<ITracer>) {

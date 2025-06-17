@@ -40,6 +40,7 @@ public class ContentType {
 public class HttpClient {
     private static let READ_TIMEOUT = 1000;
     private static let WRITE_TIMEOUT = 3000;
+
     public static func get(url: String, header!: ?HttpHeaders = None): JsonObject {
         let client = ClientBuilder().readTimeout(READ_TIMEOUT * Duration.millisecond).writeTimeout(
             WRITE_TIMEOUT * Duration.millisecond).build()
@@ -56,7 +57,7 @@ public class HttpClient {
         try {
             response = client.send(req)
         } catch (x: Exception) {
-            throw ResponseException("reques ${url} fail,please try again")
+            throw ResponseException("reques ${url} fail,please try again,${x.message}")
         }
         if (response.status != 200) {
             throw ResponseException("reques ${url} fail.")
@@ -87,7 +88,7 @@ public class HttpClient {
         try {
             response = client.send(req)
         } catch (x: Exception) {
-            throw ResponseException("reques ${url} fail.")
+            throw ResponseException("reques ${url} fail,${x.message}.")
         }
         if (response.status != 200) {
             throw ResponseException("post url:${url} error response [${response.status}].")
@@ -118,7 +119,7 @@ public class HttpClient {
         try {
             response = client.send(req)
         } catch (x: Exception) {
-            throw ResponseException("reques ${url} fail.")
+            throw ResponseException("reques ${url} fail,${x.message}.")
             return JsonObject()
         }
         if (response.status != 200) {

@@ -26,6 +26,8 @@ package api.trace
 public interface ITracerProvider {
     func get(scopeName: String): ITracerBuilder
     func get(span: ISpan): ITracerBuilder
+    func shutdown(): Unit
+    func forceFlush(): Unit
 }
 
 public interface ITracerBuilder {

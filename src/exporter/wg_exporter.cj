@@ -23,63 +23,73 @@
 
 package exporter
 
+import api.resource.enums.ResourceAttributes
+
 public open class WgExporter {
-    private static let logger = LoggerFactory.instance(name: "exporter.BaseExporter")
-    private let schemaUrl: String
+    private static let logger = LoggerFactory.instance(name: "exporter.WgExporter")
+    private let webgate: String
     protected let startTime: Int64
-    protected var optionInstanceId: ?String = None
+    protected var optionInstanceId: ?Int64 = None
     private static let REGISTERED = AtomicBool(false)
     private static let UNREGISTERED = AtomicBool(false)
     private static let INSTANCE = AtomicOptionReference<WgExporter>()
-    public static func getInstance(): WgExporter {
+    public static func getInstance(webgate: String): WgExporter {
         var wgExporter = INSTANCE.load()
         if (let Some(v) <- wgExporter) {
             return v
         }
-        wgExporter = WgExporter()
+        wgExporter = WgExporter(webgate)
         if (INSTANCE.compareAndSwap(None, wgExporter)) {
             return wgExporter.getOrThrow()
         }
         throw UnsupportedException("get instance error.")
     }
-    private init() {
+    private init(webgate: String) {
         let resource = Consts.getResource()
-        this.schemaUrl = resource.getAttributes().get(Consts.WEBGATE_HOST, "http://127.0.0.1:6109")
+        resource.getAttributes().addString(
+            ResourceAttributes.AGENT_PID.value(),
+            CommonUtils.processId()
+        )
+        this.webgate = webgate
         this.startTime = CommonUtils.timestamp()
         if (!REGISTERED.compareAndSwap(false, true)) {
             return
         }
-        let common = Consts.PRODUCT.addString(Consts.WAS_TYPE, "silo").addInt(
-            Consts.START_TIME,
-            startTime
-        )
-        let instance = common.addString(Consts.AGENT_NAME, "${CommonUtils.systemIp()}_silo").addString(
-            Consts.AGENT_PATH, "/").addString(Consts.AGENT_VERSION, "1.0.0").addAll(resource.getAttributes()).toString()
+        let common = Consts.PRODUCT.addString(Consts.WAS_TYPE, "silo")
+        let instance = common.addString(Consts.AGENT_PATH, "/").addString(Consts.VERSION, "0.45.2").addAll(
+            resource.getAttributes()).toString()
+        logger.info("webgate ${instance} start register.")
         let id = FileUtils.readOrWrite(
             FileType.RESOURCE,
             {
                 instanceId => HttpClient.post(
-                    "${schemaUrl}/instances/register/${instanceId}",
+                    "${webgate}/instances/register/${instanceId}",
                     body: instance
                 )
             },
             {
-                 => HttpClient.post("${schemaUrl}/instances/register", body: instance).get("data").getOrThrow().asObject(
-                    ).get(Consts.INSTNACE_ID).getOrThrow().asString().toString()
+                 =>
+                var register = HttpClient.post("${webgate}/instances/register", body: instance)
+                var data = register.get("data")
+                if ("Some(null)" != data.toString()) {
+                    return data.getOrThrow().asObject().get(Consts.INSTNACE_ID).getOrThrow().asString().toString()
+                }
+                throw Exception("webgate instance register error  ${register.get("error")}")
             }
         )
+        logger.info("webgate instance ${id} register success.")
         this.optionInstanceId = id
         //异步任务定期上报心跳 /instances/heartbeat/{instanceId}
         spawn {
              => while (true) {
                 Thread.currentThread.name = "http_heartbeat_thread"
-                logger.info("instance [heartbeat] start.")
                 let heart = common.toString()
                 try {
                     //心跳上报 
-                    HttpClient.post("${schemaUrl}/instances/heartbeat/${id}", body: heart)
+                    var heartbeat = HttpClient.post("${webgate}/instances/heartbeat/${id}", body: heart)
+                    logger.info("webgate instance ${id} complate heartbeat ${heartbeat}.")
                 } catch (e: Exception) {
-                    logger.error("instance ${id} heartbeat error.", e)
+                    logger.error("webgate instance ${id} heartbeat error.", e)
                     sleep(3 * Duration.second)
                 } finally {
                     sleep(5 * Duration.second)
@@ -87,20 +97,21 @@ public open class WgExporter {
             }
         }
     }
-    public prop instanceId: String {
+    public prop instanceId: ?Int64 {
         get() {
-            return this.optionInstanceId.getOrThrow()
+            return this.optionInstanceId;
         }
     }
-    public prop host: String {
+    public prop apiHost: String {
         get() {
-            return this.schemaUrl
+            return this.webgate
         }
     }
     protected func unregister(): Bool {
         if (!UNREGISTERED.compareAndSwap(false, true)) {
             return false
         }
+        logger.info("webgate instance ${instanceId} start unregister.")
         let common = Consts.PRODUCT.addInt(Consts.START_TIME, this.startTime).addInt(
             Consts.END_TIME,
             CommonUtils.timestamp()
@@ -108,7 +119,10 @@ public open class WgExporter {
         FileUtils.read(
             FileType.RESOURCE,
             {
-                instanceId => HttpClient.put("${schemaUrl}/instances/unregister/${instanceId}", body: common.toString())
+                instanceId =>
+                var unregister = HttpClient.put("${webgate}/instances/unregister/${instanceId}", body: common.toString()
+                )
+                logger.info("webgate instance ${instanceId} unregister complate ${unregister}.")
             }
         )
         return true

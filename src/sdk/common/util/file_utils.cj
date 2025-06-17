@@ -46,7 +46,7 @@ public class FileUtils {
         callback(instanceId)
     }
 
-    public static func readOrWrite(fileType: FileType, upperCallback: (String) -> Unit, registerCallback: () -> String): String {
+    public static func readOrWrite(fileType: FileType, upperCallback: (String) -> Unit, registerCallback: () -> String): Int64 {
         let config = CommonConfig.getInstance()
         let rootPath = Path(config.filePrefixProp)
         if (!Directory.exists(rootPath)) {
@@ -59,18 +59,19 @@ public class FileUtils {
                 let instanceId = String.fromUtf8(File.readFrom(filePath))
                 //上线回调
                 upperCallback(instanceId)
-                return instanceId
+                return Int64.parse(instanceId)
             } else {
                 //注册回调
                 let instanceId = registerCallback()
+                var v = Int64.parse(instanceId)
                 var file = File(filePath, OpenOption.Create(true))
                 try (writter = StringWriter<File>(file)) {
                     if (!writter.isClosed()) {
-                        writter.writeln(instanceId)
+                        writter.write(v)
                         writter.flush()
                     }
                 }
-                return instanceId
+                return v
             }
         }
     }
@@ -225,7 +226,7 @@ public enum FileType {
                 case TRACE => return "json"
                 case METRIC => return "json"
                 case LOG => return "log"
-                case RESOURCE => return "resource"
+                case RESOURCE => return "instance"
             }
         }
     }

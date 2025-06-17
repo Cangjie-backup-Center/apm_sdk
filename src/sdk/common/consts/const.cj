@@ -29,21 +29,20 @@ from std import collection.HashMap
 import api.resource.Attributes
 import sdk.resource.SdkResource
 import api.resource.IResource
+import api.resource.enums.ResourceAttributes
 
 public class Consts {
     public static let WAS_TYPE: String = "wasType"
     public static let END_TIME: String = "endTime"
     public static let AGENT_PATH: String = "agentPath"
-    public static let AGENT_NAME: String = "agentName"
+    public static let VERSION: String = "cangjie.version"
     public static let START_TIME: String = "startTime"
     public static let INSTNACE_ID: String = "instanceId"
     public static let TRACE_STATE: String = "tracestate"
     public static let TRACE_PARENT: String = "traceparent"
-    public static let WEBGATE_HOST: String = "webgate.host"
-    public static let AGENT_VERSION: String = "agent.version"
     public static let WEBGATE_TRACE_STATE: String = "webgate-tracestate"
     public static let WEBGATE_TRACE_PARENT: String = "webgate-traceparent"
-    public static let PRODUCT: Attributes = Attributes.default()
+    public static let PRODUCT: Attributes = Attributes.of(ResourceAttributes.SOURCE.value(), "apm")
     public static let SDK_RESOURCE = SdkResource.create()
 
     public static var CURRENT_RESOURCE: ?IResource = None

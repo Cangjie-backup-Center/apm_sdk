@@ -58,16 +58,16 @@ public class TracerProvider <: ITracerProvider {
     /*
        结束全部processors
      */
-    public func shutdown() {
+    public override func shutdown() {
         for (p in this.sharedState.getProcessors()) {
-            logger.info("processor [${ p.toString()}] is shutdown.")
             p.shutdown()
+            logger.info("processor [${ p.toString()}] shutdown success.")
         }
     }
     /*
        手动强制flush
      */
-    public func forceFlush() {
+    public override func forceFlush() {
         for (p in this.sharedState.getProcessors()) {
             logger.info("processor [${ p.toString()}] is force flush.")
             p.forceFlush()

@@ -33,41 +33,45 @@ import sdk.common.util.*
 import exporter.WgExporter
 
 public class MetricExporter <: BaseExporter & IMetricExporter {
-    private static let logger = LoggerFactory.instance(name: "exporter.metric.MetricHttpExporter")
+    private static let logger = LoggerFactory.instance(name: "exporter.metric.MetricExporter")
     protected init(resource: IResource) {
         super(resource)
     }
     public override prop name: String {
         get() {
-            return "trace-http"
+            return "metric-http"
         }
     }
     public override func export(metrics: ConcurrentHashMap<String, MetricData>): Bool {
         let body = super.getMetricArray(metrics)
         if (super.printOnly) {
             logger.info("exportor metric: ${body}")
-            return true
         }
         //转发请求至 apm connector
         if (let Some(v) <- super.connector) {
             var response = HttpClient.post(super.connectorHost, body: body.toString())
             logger.debug("exportor connector metric: ${response}")
-            return true
         }
         //尝试上报wg
         try {
-            let wgExporter = WgExporter.getInstance()
-            //空指标过滤
-            if (body.size() > 0) {
-                let json = HttpClient.post(
-                    "${wgExporter.host}/metrics/${wgExporter.instanceId}",
-                    body: body.toString()
-                )
-                logger.debug("wg exportor metric: ${json}")
+            if (let Some(v) <- super.webgate) {
+                let wgExporter = WgExporter.getInstance(v)
+                if (wgExporter.instanceId.isNone()) {
+                    return false;
+                }
+                //空指标过滤
+                if (body.size() > 0) {
+                    let json = HttpClient.post(
+                        "${wgExporter.apiHost}/metrics/${wgExporter.instanceId.getOrThrow()}",
+                        body: body.toString()
+                    )
+                    logger.debug("wg exportor metric: ${json}")
+                }
             }
             return true
         } catch (e: Exception) {
-            logger.warn("exportor wg [metric] igore, prepare write file ${e.message}")
+            logger.error("exportor [metric] to webgate error.${e.message}")
+            return false;
         }
         //写文件
         FileUtils.rorate(
@@ -83,6 +87,7 @@ public class MetricExporter <: BaseExporter & IMetricExporter {
         return true
     }
     public override func shutdown(): Bool {
+        logger.info("metric exporter shutdown success.")
         return true
     }
     public static func builder(resource: IResource) {
@@ -108,6 +113,10 @@ public class MetricExporterBuilder {
     }
     public func setPrintOnly(printOnly: Bool) {
         exporter.printOnly = printOnly
+        return this
+    }
+    public func setWebgate(webgate: String) {
+        exporter.webgate = webgate
         return this
     }
     public func build() {

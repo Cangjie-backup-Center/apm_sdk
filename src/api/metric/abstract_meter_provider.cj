@@ -29,4 +29,5 @@ public abstract class AbstractMeterProvider {
         return this.meterBuilder(scopeName).build();
     }
     public func meterBuilder(scopeName: String): IMeterBuilder
+    public func shutdown(): Bool
 }

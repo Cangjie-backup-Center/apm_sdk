@@ -49,7 +49,7 @@ public class MeterProvider <: AbstractMeterProvider {
     /*
        结束全部Reader
      */
-    public func shutdown() {
+    public override func shutdown() {
         reader.shutdown()
     }
 }

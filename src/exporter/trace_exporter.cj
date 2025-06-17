@@ -35,7 +35,8 @@ from std import time.{Duration, DurationExtension}
    trace数据上报
  */
 public class TraceExporter <: BaseExporter & IExporter {
-    private static let logger = LoggerFactory.instance(name: "exporter.HttpExporter")
+    private static let logger = LoggerFactory.instance(name: "exporter.TraceExporter")
+    var wgExporterOption: ?WgExporter = None
     protected init(resource: IResource) {
         super(resource)
     }
@@ -48,25 +49,30 @@ public class TraceExporter <: BaseExporter & IExporter {
         let body = super.getTraceArray(traces)
         if (super.printOnly) {
             logger.info("exportor trace: ${body}")
-            return true
         }
         //转发请求至 apm connector
         if (let Some(v) <- super.connector) {
             var response = HttpClient.post(super.connectorHost, body: body.toString())
             logger.debug("exportor connector trace: ${response}")
-            return true
         }
-        //尝试上报wg
+        //尝试上报webgate
         try {
-            let wgExporter = WgExporter.getInstance()
-            let response = HttpClient.post(
-                "${wgExporter.host}/traces/${wgExporter.instanceId}",
-                body: body.toString()
-            )
-            logger.debug("wg exportor trace: ${response}")
+            if (let Some(v) <- super.webgate) {
+                let wgExporter = WgExporter.getInstance(v)
+                if (wgExporter.instanceId.isNone()) {
+                    return false;
+                }
+                let response = HttpClient.post(
+                    "${wgExporter.apiHost}/traces/${wgExporter.instanceId.getOrThrow()}",
+                    body: body.toString()
+                )
+                wgExporterOption = wgExporter
+                logger.debug("wg exportor trace: ${response}")
+            }
             return true
         } catch (e: Exception) {
-            logger.warn("exportor wg [trace] igore, prepare write file ${e.message}")
+            logger.error("exportor [trace] to webgate error.", e)
+            return false;
         }
         //写文件
         FileUtils.rorate(
@@ -82,6 +88,10 @@ public class TraceExporter <: BaseExporter & IExporter {
         return true
     }
     public override func shutdown(): Bool {
+        if (let Some(v) <- wgExporterOption) {
+            return v.unregister()
+        }
+        logger.info("trace exporter shutdown success.")
         return true
     }
     public static func builder(resource: IResource): TraceExporterBuilder {
@@ -103,6 +113,10 @@ public class TraceExporterBuilder {
     }
     public func setConnector(connector: String) {
         exporter.connector = connector
+        return this
+    }
+    public func setWebgate(webgate: String) {
+        exporter.webgate = webgate
         return this
     }
     public func setPrintOnly(printOnly: Bool) {

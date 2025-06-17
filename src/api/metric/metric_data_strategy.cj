@@ -142,7 +142,7 @@ public class WgMetricStrategy<T> <: MetricStrategy<T> {
         if (let Some(y) <- data.serialize().toJson().asObject().get("dataPoints")) {
             let array = y.asArray().getItems()
             for (x in array) {
-                x.asObject().put("name", JsonString(metricData.name))
+                x.asObject().put("metric", JsonString(metricData.name))
                 let tags = x.asObject().get("tags")
                 var tagValue = JsonObject()
                 if (let Some(v) <- tags) {

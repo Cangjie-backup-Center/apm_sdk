@@ -31,6 +31,7 @@ public enum ResourceAttributes {
     | SERVICE_INSTANCE
     | HOST_NAME
     | PROCESS_PID
+    | AGENT_PID
     | TELEMETRY_SDK_LANGUAGE
     | TELEMETRY_SDK_NAME
     | TELEMETRY_SDK_VERSION
@@ -45,9 +46,10 @@ public enum ResourceAttributes {
             case SERVICE_INSTANCE => return "service.instance"
             case HOST_NAME => return "host.name"
             case PROCESS_PID => return "process.pid"
-            case TELEMETRY_SDK_LANGUAGE => return "telemetry.sdk.language"
-            case TELEMETRY_SDK_NAME => return "telemetry.sdk.name"
-            case TELEMETRY_SDK_VERSION => return "telemetry.sdk.version"
+            case AGENT_PID => return "agent.pid"
+            case TELEMETRY_SDK_LANGUAGE => return "language"
+            case TELEMETRY_SDK_NAME => return "agentName"
+            case TELEMETRY_SDK_VERSION => return "agent.version"
             case SOURCE => return "source"
         }
     }

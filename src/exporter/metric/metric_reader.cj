@@ -53,7 +53,7 @@ public class MetricReader <: AbstractMetricReader {
         return false
     }
     public func shutdown(): Bool {
-        worker.shutdown()
+        return worker.shutdown()
     }
     public static func builder(exporter: IMetricExporter): MetricReaderBuilder {
         return MetricReaderBuilder(exporter)
@@ -102,8 +102,9 @@ public class Worker <: IWorker {
                         sleep(interval * Duration.millisecond)
                     }
                 } else {
+                    sleep(interval * Duration.millisecond)
                     //上报超时忽略上报
-                    logger.warn("the previous reader not over ignore.")
+                    logger.debug("the previous reader not over ignore.")
                 }
             }
         }
@@ -112,6 +113,7 @@ public class Worker <: IWorker {
     public override func shutdown(): Bool {
         if (let Some(v) <- future) {
             v.cancel()
+            logger.info("metric reader worker shutdown success.")
         }
         exporter.shutdown()
     }
