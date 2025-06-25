@@ -63,6 +63,11 @@ public open class OpenTelemetry <: AbstractOpenTelemetry {
     public static func builder(): OpenTelemetryBuilder {
         return OpenTelemetryBuilder()
     }
+    public override func shutdown(): Unit {
+        tracerProvider.shutdown()
+        meterProvider.shutdown()
+        logger.info("ot agent shutdown succcess.")
+    }
 }
 public sealed class OpenTelemetryBuilder {
     private let telemetry: OpenTelemetry

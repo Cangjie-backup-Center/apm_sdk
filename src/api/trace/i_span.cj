@@ -62,7 +62,19 @@ public interface ISpan <: Serializable<ISpan> & ToString {
     func recordException(ex: Exception): ISpan {
         return this
     }
-    func setSpanType(spanType: SpanType): ISpan {
+    func setFlowType(spanType: FlowType): ISpan {
+        return this
+    }
+    func setSql(sql: String): ISpan {
+        return this
+    }
+    func setSqlParameters(sqlParameters: String): ISpan {
+        return this
+    }
+    func setCompent(compent: Compent): ISpan {
+        return this
+    }
+    func setEndPoint(endpoint: EndPoint): ISpan {
         return this
     }
     func toSpanData(): ISpanData

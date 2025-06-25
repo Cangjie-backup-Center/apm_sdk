@@ -36,8 +36,8 @@ import api.resource.Attributes
 from std import time.{Duration, DurationExtension}
 
 public class Span <: ISpan {
-    private var spanType: SpanType = SpanType.LOCAL
-    private let operation: String
+    protected var flowType: FlowType = FlowType.LOCAL
+    protected let operation: String
     private var startTime: Duration = 0 * Duration.second
     private var endTime: Duration = 0 * Duration.second
     private var statusCode: SpanStatus
@@ -55,6 +55,11 @@ public class Span <: ISpan {
     public static let logger = LoggerFactory.instance(name: "sdk.trace.Span")
     private let config: CommonConfig
     private let scope = Scope.getInstance()
+    public var compent = Compent.CANGJIE
+    public var endPoint: EndPoint
+    private var sql = "Empty_SQL"
+    private var sqlParameters = ""
+    protected let remoteInstance: Instance
     //声明上报的span对象
     public init(
         spanContext: SpanContext,
@@ -66,7 +71,7 @@ public class Span <: ISpan {
         tags: Attributes
     ) {
         this.operation = operation
-        this.statusCode = SpanStatus.UNSET
+        this.statusCode = SpanStatus.OK
         this.statusMsg = "success"
         this.spans = spans
         this.parentId = parentId
@@ -75,6 +80,8 @@ public class Span <: ISpan {
         this.kind = kind
         this.tags = tags
         config = CommonConfig.getInstance()
+        remoteInstance = Instance()
+        endPoint = EndPoint()
         TraceHolder.set(this)
     }
     public override func makeCurrent(): IScope {
@@ -203,7 +210,7 @@ public class Span <: ISpan {
             logger.debug(
                 "clean resource start segmentId=${segmentId}.spanId=${this.spanContext.getSpanId()}.spans=${this.spans.size}"
             )
-            this.setSpanType(SpanType.ENTRY)
+            this.setFlowType(FlowType.ENTRY)
             Scope.finish(segmentId)
             //span结束清理span对象
             TraceHolder.removeSpan()
@@ -214,15 +221,39 @@ public class Span <: ISpan {
     }
 
     public override func serialize(): DataModel {
-        return DataModelStruct().add(field<String>("spanId", this.spanContext.getLongSpanId())).add(
+        var dm = DataModelStruct().add(field<String>("spanId", this.spanContext.getLongSpanId())).add(
             field<String>("parentSpanId", getShortParentId()[0])).add(field<Int32>("indent", this.indent)).add(
             field<Int32>("sequence", this.sequence)).add(field<ArrayList<Link>>("links", this.links)).add(
-            field<String>("statusCode", this.statusCode.value())).add(field<String>("spanType", this.spanType.value())).
-            add(field<String>("kind", this.kind.value())).add(field<String>("statusMsg", this.statusMsg)).add(
-            field<String>("operationName", this.operation)).add(
+            field<Int16>("statusCode", this.statusCode.wg())).add(field<String>("flowType", this.flowType.wg())).add(
+            field<String>("statusMsg", this.statusMsg)).add(field<String>("operationName", this.operation)).add(
             field<Int64>("startTime", this.startTime.toMilliseconds())).add(
             field<Int64>("endTime", this.endTime.toMilliseconds())).add(field<ArrayList<Event>>("events", this.events)).
             add(field<Attributes>("tags", this.tags))
+        dm.add(field<String>("type", this.compent.spanType()))
+        dm.add(field<String>("layer", this.compent.layer().value()))
+        dm.add(field<String>("kind", this.compent.spanKind().wg()))
+        dm.add(field<String>("cmpt", this.compent.compent()))
+        dm.add(field<String>("callType", this.compent.callType().value()))
+        if (compent.serviceType().value() == ServiceType.SQL.value()) {
+            dm.add(field<String>("sql", this.sql)).add(field<String>("sqlParameters", this.sqlParameters))
+        }
+        if (this.flowType.value() != FlowType.ENTRY.value()) {
+            this.remoteInstance.setServiceStr(this.operation)
+            if (compent.serviceType().value() == ServiceType.SQL.value()) {
+                this.remoteInstance.setServiceType(this.sql)
+            } else {
+                this.remoteInstance.setServiceType(this.compent.serviceType().value())
+            }
+            dm.add(field<Instance>("remoteInstance", this.remoteInstance))
+        }
+        if (this.flowType.value() != FlowType.LOCAL.value()) {
+            if (compent.spanType() == Compent.SOCKET.spanType()) {
+                dm.add(field<EndPoint>("localEndPoint", this.endPoint))
+            } else {
+                dm.add(field<EndPoint>("remoteEndPoint", this.endPoint))
+            }
+        }
+        return dm
     }
     public static func deserialize(dm: DataModel): ISpan {
         let dms = match (dm) {
@@ -242,12 +273,28 @@ public class Span <: ISpan {
         this.setStatus(SpanStatus.ERROR, ex.toString())
         return this
     }
-    public override func setSpanType(spanType: SpanType): ISpan {
-        this.spanType = spanType
+    public override func setFlowType(flowType: FlowType): ISpan {
+        this.flowType = flowType
         return this
     }
     protected func setStartTime(startTime: Duration): ISpan {
         this.startTime = startTime
+        return this
+    }
+    public override func setSql(sql: String): ISpan {
+        this.sql = sql
+        return this
+    }
+    public override func setSqlParameters(sqlParameters: String): ISpan {
+        this.sqlParameters = sqlParameters
+        return this
+    }
+    public override func setCompent(compent: Compent): ISpan {
+        this.compent = compent
+        return this
+    }
+    public override func setEndPoint(endPoint: EndPoint): ISpan {
+        this.endPoint = endPoint
         return this
     }
     public override func toSpanData(): ISpanData {
@@ -263,7 +310,7 @@ public class Span <: ISpan {
             this.links,
             this.statusCode,
             this.statusMsg,
-            this.spanType
+            this.flowType
         )
     }
 }

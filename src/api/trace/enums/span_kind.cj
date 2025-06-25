@@ -36,4 +36,15 @@ public enum SpanKind {
             case CONSUMER => return "SPAN_KIND_CONSUMER"
         }
     }
+
+    public func wg(): String {
+        match (this) {
+            case CLIENT => return "Client"
+            case SERVER => return "Server"
+            case INTERNAL => return "Internal"
+            case UNSPECIFIED => return "Unspecifiled"
+            case PRODUCER => return "Producer"
+            case CONSUMER => return "conssumer"
+        }
+    }
 }

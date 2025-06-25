@@ -20,7 +20,7 @@
  * you may redistribute such product without providing attribution as would
  * otherwise be required by Sections 4(a), 4(b) and 4(d) of the License.
  */
- 
+
 package api.metric
 
 public class MetricHolder<T> {
@@ -42,20 +42,25 @@ public class MetricConst {
         this.descValue = descValue
         this.unitValue = unitValue
     }
-    public static let REQUEST_ACTIVE_TOTAL_COUNT = MetricConst("app.request.active.total.count", "活动请求数","个")
+    public static let REQUEST_ACTIVE_TOTAL_COUNT = MetricConst("app.request.active.total.count", "活动请求数",
+        "个")
     public static let REQUEST_ACTIVE_MAX_TIME = MetricConst("app.request.active.max.time", "最大请求时间", "ms")
     public static let RESPONSE_TIME_AVG = MetricConst("app.response-time.avg", "平均响应时间", "ms")
     public static let REQUEST_FAILED = MetricConst("app.request.failed", "请求失败", "个")
-    public static let HEAP_USED = MetricConst("cjvm.memory.heap.used", "堆内存已使用内存量", "Byte")
-    public static let HEAP_MAX = MetricConst("cjvm.memory.heap.max", "堆内存最大内存量", "Byte")
-    public static let HEAP_USED_RATIO = MetricConst("cjvm.heap.used.ratio", "堆内存使用率", "%")
-    public static let THREAD_COUNT = MetricConst("cjvm.thread.count", "线程数量", "个")
-    public static let THREAD_BLOCKING_COUNT = MetricConst("cjvm.thread.blocking.count", "阻塞线程数量", "个")
-    public static let TRACE_QUEUE_SIZE = MetricConst("trace.queue.size", "The number of spans queued", "个")
-    public static let TRACE_PROCESSED_SPANS = MetricConst("trace.processed.spans","The number of spans processed by the BatchProcessor.", "个")
-    public static let INTERNAL_SPAN_TIMESTAMP_SIZE = MetricConst("internal.span.timestamp.size", "span时间戳数量", "个")
-    public static let INTERNAL_INDENT_SIZE = MetricConst("internal.indent.size", "indent数量", "个")
-    public static let INTERNAL_SEQUENCE_SIZE = MetricConst("internal.sequence.size", "sequence数量", "个")
+    public static let HEAP_USED = MetricConst("jvm.memory.heap.used", "堆内存已使用内存量", "Byte")
+    public static let HEAP_MAX = MetricConst("jvm.memory.heap.max", "堆内存最大内存量", "Byte")
+    public static let HEAP_USED_RATIO = MetricConst("jvm.heap.used.ratio", "堆内存使用率", "%")
+    public static let THREAD_COUNT = MetricConst("jvm.thread.count", "线程数量", "个")
+    public static let THREAD_BLOCKING_COUNT = MetricConst("jvm.thread.blocking.count", "阻塞线程数量", "个")
+    public static let TRACE_QUEUE_SIZE = MetricConst("trace.queue.size", "队列中的span数量", "个")
+    public static let TRACE_PROCESSED_SPANS = MetricConst("trace.processed.spans",
+        "已经批量export的span集合数量", "个")
+    public static let INTERNAL_SPAN_TIMESTAMP_SIZE = MetricConst("internal.span.timestamp.size",
+        "并行计算segment下span内务业务逻辑开始执行的时间数量", "个")
+    public static let INTERNAL_INDENT_SIZE = MetricConst("internal.indent.map.size",
+        "并行计算segment下span层级的hashmap数量", "个")
+    public static let INTERNAL_SEQUENCE_SIZE = MetricConst("internal.sequence.map.size",
+        "并行计算segment下span编号的hashmap数量", "个")
 
     public prop key: String {
         get() {

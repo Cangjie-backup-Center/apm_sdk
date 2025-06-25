@@ -42,7 +42,7 @@ public class SpanData <: ISpanData & Serializable<SpanData> {
     private let links: ArrayList<Link>
     private var statusCode: SpanStatus
     private var statusMsg: String
-    private let spanType: SpanType
+    private let flowType: FlowType
     public init(
         name: String,
         kind: SpanKind,
@@ -55,7 +55,7 @@ public class SpanData <: ISpanData & Serializable<SpanData> {
         links: ArrayList<Link>,
         statusCode: SpanStatus,
         statusMsg: String,
-        spanType: SpanType
+        flowType: FlowType
     ) {
         this.name = name
         this.kind = kind
@@ -68,20 +68,20 @@ public class SpanData <: ISpanData & Serializable<SpanData> {
         this.links = links
         this.statusCode = statusCode
         this.statusMsg = statusMsg
-        this.spanType = spanType
+        this.flowType = flowType
     }
     public override func serialize(): DataModel {
         let dm = DataModelStruct().add(field<String>("name", this.name)).add(field<String>("kind", this.kind.value())).
             add(field<String>("traceId", this.context.getTraceId())).add(
-            field<String>("spanId", this.context.getLongSpanId())).add(
-            field<String>("parentSpanId", this.parentId[0])).add(field<String>("startTimeUnixNano", this.startTime)).add(
-            field<String>("endTimeUnixNano", this.endTime)).toJson().asObject()
+            field<String>("spanId", this.context.getLongSpanId())).add(field<String>("parentSpanId", this.parentId[0])).
+            add(field<String>("startTimeUnixNano", this.startTime)).add(field<String>("endTimeUnixNano", this.endTime)).
+            toJson().asObject()
         let status = JsonObject()
         status.put("message", JsonString(this.statusMsg))
         status.put("code", JsonString(this.statusCode.value()))
         dm.put("status", status)
         //扩展字段开始
-        attributes.addString("spanType", this.spanType.value())
+        attributes.addString("spanType", this.flowType.value())
         attributes.addInt("shortSpanId", this.context.getShortSpanId())
         attributes.addInt("shortParentId", this.parentId[1])
         //扩展字段结束

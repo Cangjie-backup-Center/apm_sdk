@@ -140,7 +140,7 @@ public class SpanBuilder <: ISpanBuilder {
             this.parentId,
             this.links,
             this.kind,
-            this.tags,
+            this.tags
         )
         //跨进程的span是PropagatedSpan，跨线程的正常span
         if (this.rate) {

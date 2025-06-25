@@ -32,6 +32,7 @@ public abstract open class AbstractOpenTelemetry {
     //链路
     public mut prop tracerProvider: ITracerProvider
 
+    public func shutdown(): Unit
     public func getPropagators(): IContextPropagators
     public func getTracer(scopeName: String): ITracerBuilder {
         return this.tracerProvider.get(scopeName)

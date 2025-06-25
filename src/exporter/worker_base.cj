@@ -57,7 +57,7 @@ public abstract class AbstractWorkerBase <: IWorker {
             {
                 measurement => measurement.record(
                     Consts.INDENT.size,
-                    Attributes.of("from", "internal")
+                    Attributes.of("from", "span")
                 )
             }
         )

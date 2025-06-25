@@ -23,14 +23,26 @@
 
 package api.trace.enums
 
+public enum Layer {
+    EJB | SERVICE | DB | FILE | SOCKET | METHOD | WEB | MQ | SCHEDULER | MESH | APP | BROWSER | LB | GATWAY | ASYNC
 
-public enum SpanType {
-    ENTRY|EXIT|LOCAL
-      public func value(): String {
+    public func value(): String {
         match (this) {
-            case ENTRY => return "Entry"
-            case EXIT => return "Exit"
-            case LOCAL => return "Local"
+            case EJB => return "EJB"
+            case SERVICE => return "Service"
+            case DB => return "DB"
+            case FILE => return "NOSQL"
+            case SOCKET => return "Socket"
+            case METHOD => return "Method"
+            case WEB => return "Web"
+            case MQ => return "MQ"
+            case SCHEDULER => return "SCHEDULER"
+            case MESH => return "Mesh"
+            case APP => return "APP"
+            case BROWSER => return "Browser"
+            case LB => return "LB"
+            case GATWAY => return "Gateway"
+            case ASYNC => return "Async"
         }
     }
 }

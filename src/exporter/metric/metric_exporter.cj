@@ -45,7 +45,14 @@ public class MetricExporter <: BaseExporter & IMetricExporter {
     public override func export(metrics: ConcurrentHashMap<String, MetricData>): Bool {
         let body = super.getMetricArray(metrics)
         if (super.printOnly) {
-            logger.info("exportor metric: ${body}")
+            for (x in 0..body.size()) {
+                var array = body.get(x).getOrThrow().asArray()
+                for (y in 0..array.size()) {
+                    var json = array.get(y).getOrThrow().asObject().get("tags").getOrThrow().asObject()
+                    json.put("agentId", JsonInt(360))
+                }
+                logger.info("exportor metric: ${array}")
+            }
         }
         //转发请求至 apm connector
         if (let Some(v) <- super.connector) {
@@ -59,13 +66,17 @@ public class MetricExporter <: BaseExporter & IMetricExporter {
                 if (wgExporter.instanceId.isNone()) {
                     return false;
                 }
+                for (x in 0..body.size()) {
+                    var json = body.get(x).getOrThrow().asObject().get("tags").getOrThrow().asObject()
+                    json.put("agentId", JsonInt(wgExporter.instanceId.getOrThrow()))
+                }
                 //空指标过滤
                 if (body.size() > 0) {
-                    let json = HttpClient.post(
+                    let response = HttpClient.post(
                         "${wgExporter.apiHost}/metrics/${wgExporter.instanceId.getOrThrow()}",
                         body: body.toString()
                     )
-                    logger.debug("wg exportor metric: ${json}")
+                    logger.info("wg exportor metric: ${response}")
                 }
             }
             return true

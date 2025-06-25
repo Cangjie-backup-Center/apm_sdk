@@ -33,4 +33,12 @@ public enum SpanStatus {
             case OK => return "STATUS_CODE_OK"
         }
     }
+
+    public func wg(): Int16 {
+        match (this) {
+            case UNSET => return 0
+            case ERROR => return 2
+            case OK => return 1
+        }
+    }
 }

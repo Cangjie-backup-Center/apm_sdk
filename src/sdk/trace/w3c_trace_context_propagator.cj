@@ -26,7 +26,6 @@ package sdk.trace
 import sdk.common.consts.Consts
 import sdk.common.util.CommonUtils
 import api.trace.*
-import api.trace.enums.SpanType
 from std import sync.{AtomicOptionReference}
 import api.trace.ITextMapPropagator
 import api.trace.ISpan

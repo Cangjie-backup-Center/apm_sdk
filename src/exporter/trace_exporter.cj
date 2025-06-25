@@ -62,12 +62,16 @@ public class TraceExporter <: BaseExporter & IExporter {
                 if (wgExporter.instanceId.isNone()) {
                     return false;
                 }
+                for (x in 0..body.size()) {
+                    var json = body.get(x).getOrThrow().asObject()
+                    json.put("agentId", JsonInt(wgExporter.instanceId.getOrThrow()))
+                }
                 let response = HttpClient.post(
                     "${wgExporter.apiHost}/traces/${wgExporter.instanceId.getOrThrow()}",
                     body: body.toString()
                 )
                 wgExporterOption = wgExporter
-                logger.debug("wg exportor trace: ${response}")
+                logger.info("wg exportor trace: ${response}")
             }
             return true
         } catch (e: Exception) {
