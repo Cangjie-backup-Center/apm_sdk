@@ -64,7 +64,7 @@ public class TraceExporter <: BaseExporter & IExporter {
                 }
                 for (x in 0..body.size()) {
                     var json = body.get(x).getOrThrow().asObject()
-                    json.put("agentId", JsonInt(wgExporter.instanceId.getOrThrow()))
+                    json.put("agentId", JsonString(wgExporter.instanceId.getOrThrow()))
                 }
                 let response = HttpClient.post(
                     "${wgExporter.apiHost}/traces/${wgExporter.instanceId.getOrThrow()}",

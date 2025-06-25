@@ -29,7 +29,7 @@ public open class WgExporter {
     private static let logger = LoggerFactory.instance(name: "exporter.WgExporter")
     private let webgate: String
     protected let startTime: Int64
-    protected var optionInstanceId: ?Int64 = None
+    protected var optionInstanceId: ?String = None
     private static let REGISTERED = AtomicBool(false)
     private static let UNREGISTERED = AtomicBool(false)
     private static let INSTANCE = AtomicOptionReference<WgExporter>()
@@ -72,12 +72,13 @@ public open class WgExporter {
                 var register = HttpClient.post("${webgate}/instances/register", body: instance)
                 var data = register.get("data")
                 if ("Some(null)" != data.toString()) {
-                    return data.getOrThrow().asObject().get(Consts.INSTNACE_ID).getOrThrow().asString().toString()
+                    var instanceId = data.getOrThrow().asObject().get(Consts.INSTNACE_ID).getOrThrow().asString().getValue()
+                    logger.info("webgate instance ${instanceId}  register success.")
+                    return instanceId
                 }
                 throw Exception("webgate instance register error  ${register.get("error")}")
             }
         )
-        logger.info("webgate instance ${id} register success.")
         this.optionInstanceId = id
         //异步任务定期上报心跳 /instances/heartbeat/{instanceId}
         spawn {
@@ -97,7 +98,7 @@ public open class WgExporter {
             }
         }
     }
-    public prop instanceId: ?Int64 {
+    public prop instanceId: ?String {
         get() {
             return this.optionInstanceId;
         }

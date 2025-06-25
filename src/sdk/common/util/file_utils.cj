@@ -46,7 +46,7 @@ public class FileUtils {
         callback(instanceId)
     }
 
-    public static func readOrWrite(fileType: FileType, upperCallback: (String) -> Unit, registerCallback: () -> String): Int64 {
+    public static func readOrWrite(fileType: FileType, upperCallback: (String) -> Unit, registerCallback: () -> String): String {
         let config = CommonConfig.getInstance()
         let rootPath = Path(config.filePrefixProp)
         if (!Directory.exists(rootPath)) {
@@ -59,19 +59,18 @@ public class FileUtils {
                 let instanceId = String.fromUtf8(File.readFrom(filePath))
                 //上线回调
                 upperCallback(instanceId)
-                return Int64.parse(instanceId)
+                return instanceId
             } else {
                 //注册回调
                 let instanceId = registerCallback()
-                var v = Int64.parse(instanceId)
                 var file = File(filePath, OpenOption.Create(true))
                 try (writter = StringWriter<File>(file)) {
                     if (!writter.isClosed()) {
-                        writter.write(v)
+                        writter.write(instanceId)
                         writter.flush()
                     }
                 }
-                return v
+                return instanceId
             }
         }
     }

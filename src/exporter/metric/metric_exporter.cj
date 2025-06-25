@@ -47,10 +47,6 @@ public class MetricExporter <: BaseExporter & IMetricExporter {
         if (super.printOnly) {
             for (x in 0..body.size()) {
                 var array = body.get(x).getOrThrow().asArray()
-                for (y in 0..array.size()) {
-                    var json = array.get(y).getOrThrow().asObject().get("tags").getOrThrow().asObject()
-                    json.put("agentId", JsonInt(360))
-                }
                 logger.info("exportor metric: ${array}")
             }
         }
@@ -66,17 +62,20 @@ public class MetricExporter <: BaseExporter & IMetricExporter {
                 if (wgExporter.instanceId.isNone()) {
                     return false;
                 }
-                for (x in 0..body.size()) {
-                    var json = body.get(x).getOrThrow().asObject().get("tags").getOrThrow().asObject()
-                    json.put("agentId", JsonInt(wgExporter.instanceId.getOrThrow()))
-                }
                 //空指标过滤
                 if (body.size() > 0) {
-                    let response = HttpClient.post(
-                        "${wgExporter.apiHost}/metrics/${wgExporter.instanceId.getOrThrow()}",
-                        body: body.toString()
-                    )
-                    logger.info("wg exportor metric: ${response}")
+                    for (x in 0..body.size()) {
+                        var array = body.get(x).getOrThrow().asArray()
+                        for (y in 0..array.size()) {
+                            var json = array.get(y).getOrThrow().asObject().get("tags").getOrThrow().asObject()
+                            json.put("agentId", JsonString(wgExporter.instanceId.getOrThrow()))
+                        }
+                        let response = HttpClient.post(
+                            "${wgExporter.apiHost}/metrics/${wgExporter.instanceId.getOrThrow()}",
+                            body: array.toString()
+                        )
+                        logger.info("wg exportor metric: ${response}")
+                    }
                 }
             }
             return true
