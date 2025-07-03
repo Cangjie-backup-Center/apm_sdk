@@ -238,12 +238,12 @@ public class Span <: ISpan {
             dm.add(field<String>("sql", this.sql)).add(field<String>("sqlParameters", this.sqlParameters))
         }
         if (this.flowType.value() != FlowType.ENTRY.value()) {
-            this.remoteInstance.setServiceStr(this.operation)
             if (compent.serviceType().value() == ServiceType.SQL.value()) {
-                this.remoteInstance.setServiceType(this.sql)
+                this.remoteInstance.setServiceStr(this.sql)
             } else {
-                this.remoteInstance.setServiceType(this.compent.serviceType().value())
+                this.remoteInstance.setServiceStr(this.operation)
             }
+            this.remoteInstance.setServiceType(this.compent.serviceType().value())
             dm.add(field<Instance>("remoteInstance", this.remoteInstance))
         }
         if (this.flowType.value() != FlowType.LOCAL.value()) {

@@ -108,7 +108,7 @@ public class TraceBuilder <: ITracerBuilder {
             }
             if (let Some(v) <- x.getPropagatedSpan()) {
                 if (v is Span) {
-                    logger.debug("coross thread refresh segmentId=${v.getSpanContext().getSegmentId()}")
+                    logger.info("coross thread refresh segmentId=${v.getSpanContext().getSegmentId()}")
                     tracestate.put("parentTraceSegmentId", v.getSpanContext().getSegmentId())
                 }
             }
