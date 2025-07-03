@@ -62,17 +62,20 @@ public open class WgExporter {
         let id = FileUtils.readOrWrite(
             FileType.RESOURCE,
             {
-                instanceId => HttpClient.post(
+                instanceId =>
+                HttpClient.post(
                     "${webgate}/instances/register/${instanceId}",
                     body: instance
                 )
+                logger.info("webgate instance ${instanceId}  online success.")
             },
             {
                  =>
                 var register = HttpClient.post("${webgate}/instances/register", body: instance)
                 var data = register.get("data")
                 if ("Some(null)" != data.toString()) {
-                    var instanceId = data.getOrThrow().asObject().get(Consts.INSTNACE_ID).getOrThrow().asString().getValue()
+                    var instanceId = data.getOrThrow().asObject().get(Consts.INSTNACE_ID).getOrThrow().asString().
+                        getValue()
                     logger.info("webgate instance ${instanceId}  register success.")
                     return instanceId
                 }
@@ -88,7 +91,7 @@ public open class WgExporter {
                 try {
                     //心跳上报 
                     var heartbeat = HttpClient.post("${webgate}/instances/heartbeat/${id}", body: heart)
-                    logger.info("webgate instance ${id} complate heartbeat ${heartbeat}.")
+                    logger.info("webgate instance ${id} complate heartbeat.")
                 } catch (e: Exception) {
                     logger.error("webgate instance ${id} heartbeat error.", e)
                     sleep(3 * Duration.second)

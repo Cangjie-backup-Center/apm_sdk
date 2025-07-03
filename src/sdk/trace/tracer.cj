@@ -39,6 +39,7 @@ public class Tracer <: ITracer & Serializable<ITracer> {
     private let sampler: ISampler
     protected let segmentId: String
     private var parentId: String
+    private var traceEntrance = false
     private var localInstance = Instance()
     protected prop traceKind: String {
         get() {
@@ -69,6 +70,7 @@ public class Tracer <: ITracer & Serializable<ITracer> {
             HashMap<String, String>(),
             sharedState
         )
+        traceEntrance = true
     }
     public init(
         version: String,
@@ -138,7 +140,9 @@ public class Tracer <: ITracer & Serializable<ITracer> {
             field<Int64>("acceptTime", CommonUtils.timestamp())).add(field<String>("segmentId", this.segmentId)).add(
             field<String>("threadId", this.threadId)).add(field<String>("processId", this.processId)).add(
             field<ArrayList<ISpan>>("spans", this.spans)).add(field<ArrayList<Stack>>("stackList", this.stackList)).add(
-            field<Instance>("localInstance", this.localInstance)).add(field<Bool>("segmentFinished", true))
+            field<Instance>("localInstance", this.localInstance)).add(field<Bool>("segmentFinished", true)).add(
+            field<Bool>("segmentSuccess", true)).add(field<Bool>("traceEntrance", traceEntrance)).add(
+            field<Bool>("segmentTimeout", !stackList.isEmpty()))
         return dm;
     }
     public static func deserialize(dm: DataModel): ITracer {
