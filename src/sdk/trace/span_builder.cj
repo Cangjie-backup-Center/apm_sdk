@@ -28,6 +28,7 @@ from std import format.*
 from std import convert.*
 import api.trace.*
 import api.resource.Attributes
+from std import collection.concurrent.ConcurrentHashMap
 
 public class SpanBuilder <: ISpanBuilder {
     //外部传入
@@ -70,12 +71,16 @@ public class SpanBuilder <: ISpanBuilder {
         this.kind = kind
         return this
     }
+    public override func addLink(context: SpanContext, attributes: Attributes, refType: RefType): ISpanBuilder {
+        this.links.append(Link(context, attributes, refType))
+        return this
+    }
     public override func addLink(context: SpanContext, attributes: Attributes): ISpanBuilder {
-        this.links.append(Link(context, attributes))
+        this.links.append(Link(context, attributes, RefType.CrossThread))
         return this
     }
     public override func addLink(context: SpanContext): ISpanBuilder {
-        this.links.append(Link(context))
+        this.links.append(Link(context, Attributes.of("cross", true), RefType.CrossThread))
         return this
     }
     public override func addAttribute(key: String, value: String): ISpanBuilder {
@@ -118,9 +123,9 @@ public class SpanBuilder <: ISpanBuilder {
         //验证context是否赋值,已经赋值代表首span已经处理，忽略处理
         if (let Some(x) <- Context.currentOption()) {
             if (let Some(v) <- x.getPropagatedSpan()) {
-                if (v is PropagatedSpan) {
-                    v.getSpanContext().setSegmentId(this.segmentId)
-                }
+                //if (v is PropagatedSpan) {
+                v.getSpanContext().setSegmentId(this.segmentId)
+                //}
             }
         } else {
             //初始化上下文对象

@@ -37,6 +37,10 @@ from std import io.{OutputStream, StringWriter}
 from std import collection.concurrent.ConcurrentHashMap
 
 public open class CommonUtils {
+    public static let FIELD_SEPARATOR = ' '
+    public static let LINE_SEPARATOR = '\n'
+    public static let INDENT_STEP = "\t"
+    public static let MAX_CAUSE_DEPTH = 3
     private static let START: Int32 = 100000
     private static let RANDOM_LENGTH: Int64 = 10
     private static let RANDOM_MAX: UInt64 = 9999999999
@@ -87,8 +91,12 @@ public open class CommonUtils {
         return builder.toString()
     }
 
+    public static func emptyId(): String {
+        return "0000000000000000";
+    }
+
     public static func empty16Id(): String {
-        return "0000000000000000_" + globale16Id(true)
+        return "${emptyId()}_${globale16Id(true)}"
     }
 
     private static func globale16Id(empty: Bool): String {
@@ -240,4 +248,83 @@ public open class CommonUtils {
             return None
         }
     }
+    public static func getStackTraces(exception: Exception, build!: ?StringBuilder = None): String {
+        var builder: StringBuilder
+        if (let Some(v) <- build) {
+            builder = v
+        } else {
+            builder = StringBuilder()
+        }
+        builder.append(exception.toString())
+        builder.append(LINE_SEPARATOR)
+        builder.append(" detail stack traces: ")
+        builder.append(LINE_SEPARATOR)
+        let stacks = exception.getStackTrace()
+        for (stack in stacks) {
+            builder.append(INDENT_STEP)
+            builder.append("at ")
+            builder.append(stack.declaringClass)
+            builder.append(".")
+            builder.append(stack.methodName)
+            builder.append("(")
+            builder.append(stack.fileName)
+            builder.append(":")
+            builder.append(stack.lineNumber)
+            builder.append(")")
+            builder.append(LINE_SEPARATOR)
+        }
+        if (let Some(causeEmbbed) <- exception as CauseEmbedded) {
+            if (let Some(innerCause) <- causeEmbbed.getCause()) {
+                if (refEq(innerCause, exception)) {
+                    return builder.toString()
+                }
+                let depth = AtomicInt64(0)
+                appendCause(builder, INDENT_STEP, depth, causeEmbbed)
+            }
+        }
+        return builder.toString()
+    }
+    public static func appendCause(
+        builder: StringBuilder,
+        indent: String,
+        depth: AtomicInt64,
+        causeEmbbed: CauseEmbedded
+    ): Unit {
+        if (let Some(cause) <- causeEmbbed.getCause()) {
+            depth.fetchAdd(1)
+            if (depth.load() > MAX_CAUSE_DEPTH) {
+                // 避免无限循环
+                return
+            }
+
+            builder.append(LINE_SEPARATOR)
+            builder.append(indent + "Cause: " + cause.toString())
+            builder.append(LINE_SEPARATOR)
+            builder.append("${indent}Detail stack traces:")
+            builder.append(LINE_SEPARATOR)
+
+            let traces = cause.getStackTrace()
+            for (trace in traces) {
+                builder.append(indent + INDENT_STEP)
+                builder.append(
+                    "at " + trace.declaringClass + "." + trace.methodName + "(" + trace.fileName + ":" +
+                        "${trace.lineNumber}" + ")"
+                )
+                builder.append(LINE_SEPARATOR)
+            }
+
+            if (let Some(causeEmbbed) <- cause as CauseEmbedded) {
+                if (let Some(innerCause) <- causeEmbbed.getCause()) {
+                    if (refEq(innerCause, cause)) {
+                        return
+                    }
+
+                    appendCause(builder, indent + INDENT_STEP, depth, causeEmbbed)
+                }
+            }
+        }
+    }
+}
+public interface CauseEmbedded {
+    func getCause(): ?Exception
 }

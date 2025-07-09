@@ -104,7 +104,7 @@ public class TraceBuilder <: ITracerBuilder {
             let traceparent: Array<String> = x.getTraceparent();
             let tracestate = x.getTracestate().clone()
             if (tracestate.get("refType").isNone()) {
-                tracestate.put("refType", RefType.CrossThread.value())
+                tracestate.put("refType", RefType.CrossThread.name())
             }
             if (let Some(v) <- x.getPropagatedSpan()) {
                 if (v is Span) {

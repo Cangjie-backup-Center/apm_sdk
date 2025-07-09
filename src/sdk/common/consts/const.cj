@@ -25,7 +25,7 @@ package sdk.common.consts
 
 from std import sync.AtomicInt32
 from std import collection.concurrent.ConcurrentHashMap
-from std import collection.HashMap
+from std import collection.{HashSet, HashMap}
 import api.resource.Attributes
 import sdk.resource.SdkResource
 import api.resource.IResource
@@ -35,7 +35,7 @@ public class Consts {
     public static let WAS_TYPE: String = "wasType"
     public static let END_TIME: String = "endTime"
     public static let AGENT_PATH: String = "agentPath"
-    public static let VERSION: String = "cangjie.version"
+    public static let VERSION: String = "java.version"
     public static let START_TIME: String = "startTime"
     public static let INSTNACE_ID: String = "instanceId"
     public static let TRACE_STATE: String = "tracestate"
@@ -46,6 +46,7 @@ public class Consts {
     public static let SDK_RESOURCE = SdkResource.create()
 
     public static var CURRENT_RESOURCE: ?IResource = None
+    public static let EXCEPTION_CACHE = ThreadLocal<HashSet<Int64>>()
     public static let INDENT = ConcurrentHashMap<String, AtomicInt32>()
     public static let SEQUENCE = ConcurrentHashMap<String, AtomicInt32>()
     public static let SPAN_TIMESTAMP = ConcurrentHashMap<String, HashMap<Int32, Int64>>()

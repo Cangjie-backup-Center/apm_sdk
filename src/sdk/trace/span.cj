@@ -46,7 +46,7 @@ public class Span <: ISpan {
     private var parentSpan: ?ISpan = None
     public var parentId: String
     protected var sequence: Int32 = 0
-    private var indent: Int32 = 0
+    protected var indent: Int32 = 0
     private let spans: ArrayList<ISpan>
     private let events: ArrayList<Event> = ArrayList<Event>()
     private var kind: SpanKind
@@ -135,12 +135,18 @@ public class Span <: ISpan {
         }
         return this.parentId
     }
-    public func getShortParentId(): (String, Int64) {
+    public func getTupleParentId(): (String, Int64) {
         let option = this.parentId.indexOf("_")
         if (let Some(start) <- option) {
             return (this.parentId[0..start], Int64.parse(this.parentId[start + 1..this.parentId.size]))
         }
         throw UnsupportedException("parent span is invalid.")
+    }
+    public func getWgParentId(): String {
+        if (getTupleParentId()[0] == CommonUtils.emptyId()) {
+            return "-1";
+        }
+        return getTupleParentId()[0];
     }
     private func setParent(context: Context) {
         Context.set(context)
@@ -222,18 +228,27 @@ public class Span <: ISpan {
 
     public override func serialize(): DataModel {
         var dm = DataModelStruct().add(field<String>("spanId", this.spanContext.getLongSpanId())).add(
-            field<String>("parentSpanId", getShortParentId()[0])).add(field<Int32>("indent", this.indent)).add(
-            field<Int32>("sequence", this.sequence)).add(field<ArrayList<Link>>("links", this.links)).add(
-            field<Int16>("statusCode", this.statusCode.wg())).add(field<String>("flowType", this.flowType.wg())).add(
-            field<String>("statusMsg", this.statusMsg)).add(field<String>("operationName", this.operation)).add(
+            field<String>("parentSpanId", getWgParentId())).add(field<Int32>("indent", this.indent)).add(
+            field<Int32>("sequence", this.sequence)).add(field<Int16>("statusCode", this.statusCode.wg())).add(
+            field<String>("flowType", this.flowType.wg())).add(field<String>("statusMsg", this.statusMsg)).add(
+            field<String>("operationName", this.operation)).add(
             field<Int64>("startTime", this.startTime.toMilliseconds())).add(
-            field<Int64>("endTime", this.endTime.toMilliseconds())).add(field<ArrayList<Event>>("events", this.events)).
-            add(field<Attributes>("tags", this.tags))
+            field<Int64>("endTime", this.endTime.toMilliseconds())).add(field<Int64>("nextSpanId", -1)).add(
+            field<Int64>("gapTime", 0)).add(field<Int64>("count", 1))
         dm.add(field<String>("type", this.compent.spanType()))
         dm.add(field<String>("layer", this.compent.layer().value()))
         dm.add(field<String>("kind", this.compent.spanKind().wg()))
         dm.add(field<String>("cmpt", this.compent.compent()))
         dm.add(field<String>("callType", this.compent.callType().value()))
+        if (!this.links.isEmpty()) {
+            dm.add(field<ArrayList<Link>>("links", this.links))
+        }
+        if (!this.tags.isEmpty()) {
+            dm.add(field<Attributes>("tags", this.tags))
+        }
+        if (!this.events.isEmpty()) {
+            dm.add(field<ArrayList<Event>>("events", this.events))
+        }
         if (compent.serviceType().value() == ServiceType.SQL.value()) {
             dm.add(field<String>("sql", this.sql)).add(field<String>("sqlParameters", this.sqlParameters))
         }
@@ -268,8 +283,23 @@ public class Span <: ISpan {
         return this.serialize().toJson().toString()
     }
     public override func recordException(ex: Exception): ISpan {
-        this.addAttribute(SemanticAttributes.EXCEPTION_MESSAGE, ex.message).addAttribute(
-            SemanticAttributes.EXCEPTION_STACKTRACE, Stack.create(ex).stack)
+        let segmentId = this.getSpanContext().getSegmentId()
+        if (let Some(x) <- Consts.EXCEPTION_CACHE.get()) {
+            if (x.contains(CommonUtils.getStackTraces(ex).hashCode())) {
+                return this
+            }
+        } else {
+            let set = HashSet<Int64>()
+            set.put(CommonUtils.getStackTraces(ex).hashCode())
+            Consts.EXCEPTION_CACHE.set(set)
+        }
+        this.addEvent(
+            "exception",
+            Attributes.of(
+                SemanticAttributes.EXCEPTION_MESSAGE.value(),
+                ex.message
+            ).addString(SemanticAttributes.EXCEPTION_STACKTRACE.value(), CommonUtils.getStackTraces(ex))
+        )
         this.setStatus(SpanStatus.ERROR, ex.toString())
         return this
     }
@@ -302,7 +332,7 @@ public class Span <: ISpan {
             this.operation,
             this.kind,
             this.spanContext,
-            getShortParentId(),
+            getTupleParentId(),
             this.startTime,
             this.endTime,
             this.tags,

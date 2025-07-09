@@ -71,7 +71,7 @@ public class TraceExporter <: BaseExporter & IExporter {
                     body: body.toString()
                 )
                 wgExporterOption = wgExporter
-                logger.info("wg exportor trace: ${response}")
+                logger.info("########wg exportor trace ${response.get("status").getOrThrow().asString().getValue()}########")
             }
             return true
         } catch (e: Exception) {

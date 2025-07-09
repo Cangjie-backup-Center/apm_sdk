@@ -21,7 +21,6 @@
  * otherwise be required by Sections 4(a), 4(b) and 4(d) of the License.
  */
 
- 
 macro package macros
 
 from std import ast.*
@@ -71,6 +70,7 @@ public macro ApmSpan(attr: Tokens, input: Tokens): Tokens {
         ret.append(quote(:)).append(v.toTokens())
     }
     var contextTokens = Tokens()
+    var trace = quote(TraceHolder.tracer)
     for (x in paramList) {
         if (x.getType().toTokens().size == 1 && x.getType().toTokens()[0].value == "SpanContext") {
             let context = x.toTokens()[0]
@@ -80,11 +80,15 @@ public macro ApmSpan(attr: Tokens, input: Tokens): Tokens {
             let kind = x.toTokens()[0]
             contextTokens.append(quote(.setSpanKind($kind)))
         }
+        if (x.getType().toTokens().size == 1 && x.getType().toTokens()[0].value == "ITracer") {
+            let tracer = x.toTokens()[0]
+            trace = quote($tracer)
+        }
     }
     return quote(
         $modifiers $keyword $identifier($paramList)$ret {
             let path = $path
-            let macrosSpan = TraceHolder.tracer.spanBuilder(path)$contextTokens.startSpan()
+            let macrosSpan = $trace.spanBuilder(path)$contextTokens.startSpan()
             var scope:?IScope = None
             try {
                 scope = macrosSpan.makeCurrent()

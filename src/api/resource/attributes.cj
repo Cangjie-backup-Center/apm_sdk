@@ -44,6 +44,9 @@ public class Attributes <: Serializable<Attributes> & Hashable & Equatable<Attri
         result = prime * result + this.json.toString().hashCode()
         return result
     }
+    public func isEmpty() {
+        json.size() <= 0
+    }
     private init(key: String, value: String) {
         this.addString(key, value)
     }

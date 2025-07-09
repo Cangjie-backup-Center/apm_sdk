@@ -114,6 +114,15 @@ public class Tracer <: ITracer & Serializable<ITracer> {
         return SpanBuilder(operation, segmentId, spans, this.tracestate, traceparent, this.sampler)
     }
     public override func serialize(): DataModel {
+        for (x in this.spans) {
+            var span = (x as Span).getOrThrow()
+            span.indent -= 1
+            span.sequence -= 1
+            if (span.flowType.value() == FlowType.ENTRY.value()) {
+                this.localInstance.setServiceStr(span.operation).setServiceType(span.compent.serviceType().value())
+                break;
+            }
+        }
         this.spans.sortBy(
             {
                 rht, lht =>
@@ -127,22 +136,16 @@ public class Tracer <: ITracer & Serializable<ITracer> {
             },
             stable: true
         )
-
-        for (x in this.spans) {
-            var span = (x as Span).getOrThrow()
-            if (span.flowType.value() == FlowType.ENTRY.value()) {
-                this.localInstance.setServiceStr(span.operation).setServiceType(span.compent.serviceType().value())
-                break;
-            }
-        }
         let dm = DataModelStruct().add(field<String>("traceId", this.id)).add(field<String>("traceKind", this.traceKind)
         ).add(field<String>("traceProvider", Compent.TRACE_PROVIDER)).add(
             field<Int64>("acceptTime", CommonUtils.timestamp())).add(field<String>("segmentId", this.segmentId)).add(
             field<String>("threadId", this.threadId)).add(field<String>("processId", this.processId)).add(
-            field<ArrayList<ISpan>>("spans", this.spans)).add(field<ArrayList<Stack>>("stackList", this.stackList)).add(
-            field<Instance>("localInstance", this.localInstance)).add(field<Bool>("segmentFinished", true)).add(
-            field<Bool>("segmentSuccess", true)).add(field<Bool>("traceEntrance", traceEntrance)).add(
-            field<Bool>("segmentTimeout", !stackList.isEmpty()))
+            field<ArrayList<ISpan>>("spans", this.spans)).add(field<Instance>("localInstance", this.localInstance)).add(
+            field<Bool>("segmentFinished", true)).add(field<Bool>("segmentSuccess", true)).add(
+            field<Bool>("traceEntrance", traceEntrance)).add(field<Bool>("segmentTimeout", !stackList.isEmpty()))
+        if (!this.stackList.isEmpty()) {
+            dm.add(field<ArrayList<Stack>>("stackList", this.stackList))
+        }
         return dm;
     }
     public static func deserialize(dm: DataModel): ITracer {

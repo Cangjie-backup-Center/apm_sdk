@@ -31,16 +31,16 @@ public enum RefType {
     // This is only used when the coding language has the thread concept.
     CrossThread
 
-    public func value(): String {
+    public func name(): String {
         match (this) {
             case CrossProcess => return "CrossProcess"
             case CrossThread => return "CrossThread"
         }
     }
-    public func name(): String {
+    public func value(): Int32 {
         match (this) {
-            case CrossProcess => return "CORSS_PROCESS"
-            case CrossThread => return "CORSS_THREAD"
+            case CrossProcess => return 0
+            case CrossThread => return 1
         }
     }
 }

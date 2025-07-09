@@ -40,7 +40,7 @@ public class SdkResource <: IResource {
         ATTRIBUTES.addString(ResourceAttributes.TELEMETRY_SDK_NAME.value(), "cangjie_silo")
         ATTRIBUTES.addString(ResourceAttributes.SERVICE.value(), "unknown_service:cangjie")
         ATTRIBUTES.addString(ResourceAttributes.TELEMETRY_SDK_LANGUAGE.value(), "cangjie")
-        ATTRIBUTES.addString(ResourceAttributes.TELEMETRY_SDK_VERSION.value(), "1.0.0")
+        ATTRIBUTES.addString(ResourceAttributes.TELEMETRY_SDK_VERSION.value(), "1.0")
     }
 
     public override func attribute(key: ResourceAttributes, value: String): IResource {

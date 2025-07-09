@@ -74,7 +74,7 @@ public class MetricExporter <: BaseExporter & IMetricExporter {
                             "${wgExporter.apiHost}/metrics/${wgExporter.instanceId.getOrThrow()}",
                             body: array.toString()
                         )
-                        logger.info("wg exportor metric: ${response}")
+                        logger.debug("********wg exportor metric ${response.get("status").getOrThrow().asString().getValue()}********")
                     }
                 }
             }

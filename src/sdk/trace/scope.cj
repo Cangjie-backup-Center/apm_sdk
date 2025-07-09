@@ -24,7 +24,6 @@
 package sdk.trace
 
 from std import sync.AtomicOptionReference
-from std import collection.concurrent.ConcurrentHashMap
 from std import collection.HashSet
 import sdk.common.consts.Consts
 
@@ -79,11 +78,13 @@ public class Scope <: IScope {
         SAMPLER_DATA_FLAG.set(None)
         SAMPLER_FLAG.set(None)
         Consts.SEQUENCE.remove(segmentId)
+        Consts.EXCEPTION_CACHE.set(None)
         Consts.INDENT.remove(segmentId)
         Tracer.current().finish()
         Consts.SPAN_TIMESTAMP.remove(segmentId)
         META_SPAN.set(None)
     }
+
     public override func close(): Unit {
         logger.debug("scope is closed.")
     }

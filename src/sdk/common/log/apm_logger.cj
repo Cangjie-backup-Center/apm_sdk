@@ -31,7 +31,7 @@ from std import time.{DateTime, TimeZone}
 from std import sync.*
 from std import fs.*
 from std import os.getEnv
-import sdk.common.util.{FileUtils, FileType}
+import sdk.common.util.{FileUtils, FileType, CommonUtils}
 from std import unicode.UnicodeExtension
 
 public class LoggerFactory {
@@ -174,37 +174,33 @@ public class ApmLoggerRecord {
     private static func getThreadName() {
         let thread = Thread.currentThread
         let build = StringBuilder()
-        build.append("thread_id=")
+        build.append("thread [id=")
         build.append(thread.id)
         if (!thread.name.isEmpty()) {
-            build.append("; ")
-            build.append("thread_name=")
+            build.append(",")
+            build.append("name=")
             build.append(thread.name)
+             build.append("]")
         }
         return build.toString()
     }
 }
 public class ApmLoggerRecordFormatter {
-    private static let FIELD_SEPARATOR = '|'
-    protected static let LINE_SEPARATOR = '\n'
-    private static let INDENT_STEP = "\t"
-    private static let MAX_CAUSE_DEPTH = 3
-
     public func format(record: ApmLoggerRecord): String {
         let build = StringBuilder()
         build.append(this.formateDatetime(record.time))
-        build.append(FIELD_SEPARATOR)
+        build.append(CommonUtils.FIELD_SEPARATOR)
         build.append(record.level.toString())
-        build.append(FIELD_SEPARATOR)
+        build.append(CommonUtils.FIELD_SEPARATOR)
         build.append(record.name.toString())
-        build.append(FIELD_SEPARATOR)
+        build.append(CommonUtils.FIELD_SEPARATOR)
         build.append(record.threadName)
-        build.append(FIELD_SEPARATOR)
+        build.append(CommonUtils.FIELD_SEPARATOR)
         build.append(record.message)
         if (let Some(ex) <- record.exception) {
-            formatException(build, ex)
+            CommonUtils.getStackTraces(ex, build: build)
         }
-        build.append(LINE_SEPARATOR)
+        build.append(CommonUtils.LINE_SEPARATOR)
         return build.toString()
     }
     public func formateDatetime(time: DateTime): String {
@@ -213,77 +209,4 @@ public class ApmLoggerRecordFormatter {
             time.hour.format("02") + ":" + time.minute.format("02") + ":" + time.second.format("02") + "." +
             milliseconds.format("03")
     }
-    public func formatException(builder: StringBuilder, exception: Exception) {
-        builder.append(exception.toString())
-        builder.append(LINE_SEPARATOR)
-        builder.append(" detail stack traces: ")
-        builder.append(LINE_SEPARATOR)
-        let stacks = exception.getStackTrace()
-        for (stack in stacks) {
-            builder.append(INDENT_STEP)
-            builder.append("at ")
-            builder.append(stack.declaringClass)
-            builder.append(".")
-            builder.append(stack.methodName)
-            builder.append("(")
-            builder.append(stack.fileName)
-            builder.append(":")
-            builder.append(stack.lineNumber)
-            builder.append(")")
-            builder.append(LINE_SEPARATOR)
-        }
-        if (let Some(causeEmbbed) <- exception as CauseEmbedded) {
-            if (let Some(innerCause) <- causeEmbbed.getCause()) {
-                if (refEq(innerCause, exception)) {
-                    return
-                }
-
-                let depth = AtomicInt64(0)
-                appendCause(builder, INDENT_STEP, depth, causeEmbbed)
-            }
-        }
-    }
-    public static func appendCause(
-        builder: StringBuilder,
-        indent: String,
-        depth: AtomicInt64,
-        causeEmbbed: CauseEmbedded
-    ): Unit {
-        if (let Some(cause) <- causeEmbbed.getCause()) {
-            depth.fetchAdd(1)
-            if (depth.load() > MAX_CAUSE_DEPTH) {
-                // 避免无限循环
-                return
-            }
-
-            builder.append(LINE_SEPARATOR)
-            builder.append(indent + "Cause: " + cause.toString())
-            builder.append(LINE_SEPARATOR)
-            builder.append("${indent}Detail stack traces:")
-            builder.append(LINE_SEPARATOR)
-
-            let traces = cause.getStackTrace()
-            for (trace in traces) {
-                builder.append(indent + INDENT_STEP)
-                builder.append(
-                    "at " + trace.declaringClass + "." + trace.methodName + "(" + trace.fileName + ":" +
-                        "${trace.lineNumber}" + ")"
-                )
-                builder.append(LINE_SEPARATOR)
-            }
-
-            if (let Some(causeEmbbed) <- cause as CauseEmbedded) {
-                if (let Some(innerCause) <- causeEmbbed.getCause()) {
-                    if (refEq(innerCause, cause)) {
-                        return
-                    }
-
-                    appendCause(builder, indent + INDENT_STEP, depth, causeEmbbed)
-                }
-            }
-        }
-    }
-}
-public interface CauseEmbedded {
-    func getCause(): ?Exception
 }

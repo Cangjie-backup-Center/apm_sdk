@@ -28,7 +28,7 @@ import api.resource.enums.ResourceAttributes
 public open class WgExporter {
     private static let logger = LoggerFactory.instance(name: "exporter.WgExporter")
     private let webgate: String
-    protected let startTime: Int64
+    protected let startTime: String
     protected var optionInstanceId: ?String = None
     private static let REGISTERED = AtomicBool(false)
     private static let UNREGISTERED = AtomicBool(false)
@@ -51,11 +51,11 @@ public open class WgExporter {
             CommonUtils.processId()
         )
         this.webgate = webgate
-        this.startTime = CommonUtils.timestamp()
+        this.startTime = CommonUtils.timestamp().toString()
         if (!REGISTERED.compareAndSwap(false, true)) {
             return
         }
-        let common = Consts.PRODUCT.addString(Consts.WAS_TYPE, "silo")
+        let common = Consts.PRODUCT.addString(Consts.START_TIME, this.startTime).addString(Consts.WAS_TYPE, "silo")
         let instance = common.addString(Consts.AGENT_PATH, "/").addString(Consts.VERSION, "0.45.2").addAll(
             resource.getAttributes()).toString()
         logger.info("webgate ${instance} start register.")
@@ -79,7 +79,7 @@ public open class WgExporter {
                     logger.info("webgate instance ${instanceId}  register success.")
                     return instanceId
                 }
-                throw Exception("webgate instance register error  ${register.get("error")}")
+                throw Exception("webgate instance register error  ${register.get("error").getOrThrow().asString().getValue()}")
             }
         )
         this.optionInstanceId = id
@@ -91,7 +91,7 @@ public open class WgExporter {
                 try {
                     //心跳上报 
                     var heartbeat = HttpClient.post("${webgate}/instances/heartbeat/${id}", body: heart)
-                    logger.info("webgate instance ${id} complate heartbeat.")
+                    logger.info("webgate instance ${id} heartbeat ${heartbeat.get("status").getOrThrow().asString().getValue()}.")
                 } catch (e: Exception) {
                     logger.error("webgate instance ${id} heartbeat error.", e)
                     sleep(3 * Duration.second)
@@ -116,10 +116,7 @@ public open class WgExporter {
             return false
         }
         logger.info("webgate instance ${instanceId} start unregister.")
-        let common = Consts.PRODUCT.addInt(Consts.START_TIME, this.startTime).addInt(
-            Consts.END_TIME,
-            CommonUtils.timestamp()
-        )
+        let common = Consts.PRODUCT.addString(Consts.START_TIME, this.startTime)
         FileUtils.read(
             FileType.RESOURCE,
             {

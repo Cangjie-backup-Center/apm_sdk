@@ -27,27 +27,20 @@ from serialization import serialization.*
 from encoding import json.*
 
 public open class Link <: Serializable<Link> {
-    private var linkType: ?RefType = None
+    private var linkType: RefType
     private let context: SpanContext
     private var tags: Attributes = Attributes.default()
-    public init(context: SpanContext) {
-        this.context = context
-    }
-    public init(context: SpanContext, tags: Attributes, linkType!: ?RefType = None) {
+    public init(context: SpanContext, tags: Attributes, linkType: RefType) {
         this.context = context
         this.tags = tags
         this.linkType = linkType
     }
 
     public override func serialize(): DataModel {
-        let dm = DataModelStruct().add(field<String>("traceId", this.context.getTraceId())).add(
-            field<String>("traceId", this.context.getTraceId())).add(
+        return DataModelStruct().add(field<String>("traceId", this.context.getTraceId())).add(
             field<String>("segmentId", this.context.getSegmentId())).add(
-            field<String>("spanId", this.context.getLongSpanId())).add(field<Attributes>("tags", this.tags))
-        if (let Some(v) <- linkType) {
-            dm.add(field<String>("links", v.name()))
-        }
-        return dm
+            field<String>("spanId", this.context.getLongSpanId())).add(field<Attributes>("tags", this.tags)).add(
+            field<Int32>("type", linkType.value()))
     }
     public func otSerialize(): DataModel {
         let dm = DataModelStruct().add(field<String>("traceId", this.context.getTraceId())).add(

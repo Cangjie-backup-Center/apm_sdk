@@ -51,6 +51,7 @@ public class W3CTraceContextPropagator <: ITextMapPropagator<Object> {
     public func inject(context: Context, carrier: Object, setter: (Object, String, String) -> Unit): Unit {
         let traceparens = context.getTraceparent()
         let tracestates = context.getTracestate()
+        traceparens[2] = ISpan.current().getSpanContext().getSpanId()
         logger.info("inject traceparent ${traceparens}.")
         setter(carrier, Consts.TRACE_PARENT, CommonUtils.join(traceparens))
         if (!tracestates.isEmpty()) {
@@ -83,7 +84,7 @@ public class W3CTraceContextPropagator <: ITextMapPropagator<Object> {
                 tracestateMap.put(split[0], split[1])
             }
         }
-        tracestateMap.put("refType", RefType.CrossProcess.value())
+        tracestateMap.put("refType", RefType.CrossProcess.name())
         logger.info("extract tracestate ${tracestateMap}.")
         let spanContext = SpanContext(traceparentArray[1], traceparentArray[2], traceparentArray, tracestateMap)
         spanContext.setRemote(true)
