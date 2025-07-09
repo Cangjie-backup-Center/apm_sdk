@@ -47,7 +47,7 @@ public class Server {
                 //此处赋值模拟HTTP拦截器
                 TraceHolder.set(telemetry.getTracer("io.silo").build())
                 start()
-                httpContext.responseBuilder.body("{\"success\":true}")
+                httpContext.responseBuilder.body(##"{"success":true}"##)
             }
         )
         logger.info("http server start.")
@@ -55,25 +55,15 @@ public class Server {
     }
     @ApmSpan["/process/${Random().nextInt64(1000)}"]
     public func start(): Unit {
+        macrosSpan.setCompent(Compent.WOODS)
         second(macrosSpan.getSpanContext())
         sleep(Random().nextInt64(526) * Duration.millisecond)
     }
     @ApmSpan["/process/${Random().nextInt64(1000)}"]
     public func second(link: SpanContext) {
         logger.info("two span start.");
-        propagator()
+        macrosSpan.setCompent(Compent.MYSQL).setSql("SELECT * FROM t_m_notice_record where template_id=?").
+            setSqlParameters("${1}").setFlowType(FlowType.EXIT)
         sleep(Random().nextInt64(152) * Duration.millisecond)
-    }
-    private func propagator() {
-        let headers = HttpHeaders()
-        telemetry.getPropagators().getTextMapPropagator().inject(
-            TraceContext.current(),
-            headers,
-            {
-                carrier, key, value => (carrier as HttpHeaders).getOrThrow().add(key, value)
-            }
-        )
-        //headers为宏自动生成
-        //HttpClient.post("http://localhost:9800/process", body: "{}", header: headers)
     }
 }

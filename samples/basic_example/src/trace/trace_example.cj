@@ -25,6 +25,7 @@ package trace
 
 from apm_sdk import api.trace.ISpan
 from apm_sdk import sdk.common.log.*
+from apm_sdk import sdk.common.util.*
 from std import log.LogLevel
 from std import sync.sleep
 from std import random.*
@@ -32,7 +33,8 @@ from std import time.{Duration, DurationExtension}
 from net import http.HttpHeaders
 from apm_sdk import api.resource.Attributes
 from apm_sdk import sdk.common.util.HttpClient
-from apm_sdk import api.trace.enums.SpanType
+from apm_sdk import api.trace.enums.FlowType
+from apm_sdk import api.trace.enums.Compent
 /*
  * 普通实现trace 示例
  */
@@ -48,7 +50,7 @@ public class Trace {
 
     public func start() {
         //创建tracer对象
-        let rootSpan = tracer.spanBuilder("/root").startSpan()
+        let rootSpan = tracer.spanBuilder("/root").startSpan().setCompent(Compent.WOODS)
         //创建子span,自动传递parentSpan
         try (scope = rootSpan.makeCurrent()) {
             this.run()
@@ -59,6 +61,7 @@ public class Trace {
         }
         sleep(1 * Duration.second)
     }
+
     private func run() {
         let parentSpan = tracer.spanBuilder("/parent").startSpan()
 
@@ -68,14 +71,14 @@ public class Trace {
                 SemanticAttributes.HTTP_URL,
                 "/parent"
             )
-            parentSpan.addEvent("init")
+            parentSpan.addEvent("log", Attributes.of("init", true))
             for (x in (0..2)) {
                 sleep(Random().nextInt64(1800) * Duration.millisecond)
                 //循环启动子span
                 parent1(600)
             }
-            parentSpan.addEvent("process", Attributes.of("key", "aaa").addInt("value", 1))
-            parentSpan.addEvent("end")
+            parentSpan.addEvent("log", Attributes.of("process", false))
+            parentSpan.addEvent("log", Attributes.of("end", true))
         } finally {
             parentSpan.end()
             logger.info("parent span end.")
@@ -88,6 +91,7 @@ public class Trace {
             //logger.info("###current span ${ISpan.current().getSpanContext()},${ISpan.current().getParentId()}#####")
             sleep(Random().nextInt64(1800) * Duration.millisecond)
             child2(100)
+            spawnSpan(span2)
         } finally {
             span2.end()
             logger.info("2 span end.")
@@ -117,10 +121,9 @@ public class Trace {
     private func child2_child(x: Int64) {
         //创建子span
         var spanchild = tracer.spanBuilder("/child2/child").startSpan()
-        spanchild.setSpanType(SpanType.EXIT)
+        spanchild.setCompent(Compent.CANGJIE)
         try (scope = spanchild.makeCurrent()) {
             //logger.info("child2_child ======== ${x}.")
-            //propagator()
         } finally {
             spanchild.end()
             //logger.info("child2_child end ======== ${x}.${spanchild.toString()}")
@@ -128,13 +131,15 @@ public class Trace {
         //异步调用span
         spawnSpanSingle(spanchild)
     }
+
     private func spawnSpanSingle(span: ISpan) {
         //创建span4，跨线程场景
         spawn {
              =>
             //备注：全局变量会被多线程覆盖，子方法调用时慎用全局变量
             tracer = telemetry.getTracer(span).build()
-            let span4 = tracer.spanBuilder("cangjie/spawn_call/two").addAttribute("skywalking", true).startSpan()
+            let span4 = tracer.spanBuilder("cangjie/spawn_call/two").addAttribute("spawn_call", true).startSpan().
+                setCompent(Compent.HTTP_SERVER)
             try (scope = span4.makeCurrent()) {
                 //logger.info("4 span start.*****************")
                 sleep(Random().nextInt64(1800) * Duration.millisecond)
@@ -151,7 +156,7 @@ public class Trace {
              =>
             //该异步线程为一个新的segment span编号从0开始
             let t = telemetry.getTracer(span).build()
-            let span3 = t.spanBuilder("cangjie/spawn_call/one").startSpan()
+            let span3 = t.spanBuilder("cangjie/spawn_call/one").startSpan().setCompent(Compent.SERVER)
             try (scope = span3.makeCurrent()) {
                 //logger.info("3 span start.*****************")
                 for (x in (0..2)) {
@@ -169,7 +174,8 @@ public class Trace {
         let spanchild = tracer.spanBuilder("/parent/child").startSpan()
         try (scope = spanchild.makeCurrent()) {
             //logger.info("child_child ======== ${x}.")
-            spanchild.setSpanType(SpanType.EXIT)
+            spanchild.setCompent(Compent.MYSQL).setSql("SELECT * FROM t_m_notice_record where template_id=?").
+                setSqlParameters("${x}").setFlowType(FlowType.EXIT)
         } finally {
             spanchild.end()
             //logger.info("child_child end======== ${x}.${spanchild.toString()}")
@@ -191,7 +197,8 @@ public class Trace {
     private func child4_child(t: ITracer, x: Int64) {
         //创建子span
         let spanchild = t.spanBuilder("/child3/child").startSpan()
-        spanchild.setSpanType(SpanType.EXIT)
+        spanchild.setCompent(Compent.MYSQL).setSql("select * from t_m_user where id=?").setSqlParameters("${x}").
+            setFlowType(FlowType.EXIT)
         try (scope = spanchild.makeCurrent()) {
             //logger.info("####current span ${ISpan.current().getSpanContext()},${ISpan.current().getParentId()}###")
             sleep(Random().nextInt64(10) * Duration.millisecond)
@@ -205,12 +212,14 @@ public class Trace {
     private func child5_child(t: ITracer, x: Int64) {
         //创建子span
         let spanchild = t.spanBuilder("/child5/${x}").startSpan()
-        spanchild.setSpanType(SpanType.EXIT)
+        spanchild.setCompent(Compent.HTTP_CURL).setFlowType(FlowType.EXIT)
         try (scope = spanchild.makeCurrent()) {
             //logger.info("####current span ${ISpan.current().getSpanContext()},${ISpan.current().getParentId()}###")
             sleep(Random().nextInt64(1800) * Duration.millisecond)
             //logger.info("child4_child ======== ${x}.")
-            spawnSpan(spanchild)
+            propagator()
+        } catch (e: Exception) {
+            spanchild.recordException(e)
         } finally {
             spanchild.end()
             //logger.info("child4_child end ======== ${x}.${spanchild.toString()}")
