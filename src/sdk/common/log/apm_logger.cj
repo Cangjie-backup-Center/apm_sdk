@@ -180,8 +180,8 @@ public class ApmLoggerRecord {
             build.append(",")
             build.append("name=")
             build.append(thread.name)
-             build.append("]")
         }
+        build.append("]")
         return build.toString()
     }
 }
