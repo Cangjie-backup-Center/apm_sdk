@@ -58,6 +58,9 @@ public interface Aggregator<T> where T <: PointData {
     open func createHandle(calculateType: CalculateType): AggregatorHandle<T> {
         throw UnsupportedException("this aggregator not support calculate")
     }
+    open func createHandle(interval: Int64): AggregatorHandle<T> {
+        throw UnsupportedException("this aggregator not support calculate")
+    }
 }
 public class LongSumAggregator <: Aggregator<CounterPointData<Int64>> {
     public override func createHandle(): AggregatorHandle<CounterPointData<Int64>> {
@@ -74,6 +77,9 @@ public class DoubleSumAggregator <: Aggregator<CounterPointData<Float64>> {
             case MIN => return DoubleMinHandler()
             case AVG => return DoubleAvgHandler()
         }
+    }
+    public func createHandle(interval: Int64): AggregatorHandle<CounterPointData<Float64>> {
+        return DoubleSumRpsHandler(interval)
     }
 }
 public class LongLastValueAggregator <: Aggregator<CounterPointData<Int64>> {
@@ -231,8 +237,32 @@ public class LongSumHandler <: AggregatorHandle<CounterPointData<Int64>> {
         current.add(value)
     }
 }
-public class DoubleSumHandler <: AggregatorHandle<CounterPointData<Float64>> {
+public class DoubleSumRpsHandler <: AggregatorHandle<CounterPointData<Float64>> {
+    let interval: Int64
+    public init(interval: Int64) {
+        this.interval = interval
+    }
     let current = AdderUtil.createDoubleLongAdder();
+    protected override func doAggregateThenMaybeReset(
+        startEpochNanos: Int64,
+        epochNanos: Int64,
+        attributes: Attributes,
+        reset: Bool
+    ): CounterPointData<Float64> {
+        let value: Float64
+        if (reset) {
+            value = current.sumThenReset()
+        } else {
+            value = Bigdecimal(current.sum() / Float64(this.interval)).getValue()
+        }
+        return CounterPointData<Float64>(startEpochNanos, epochNanos, attributes, value)
+    }
+    protected override func doRecordDouble(value: Float64): Unit {
+        current.add(value)
+    }
+}
+public class DoubleSumHandler <: AggregatorHandle<CounterPointData<Float64>> {
+    let current = AdderUtil.createDoubleLongAdder()
     protected override func doAggregateThenMaybeReset(
         startEpochNanos: Int64,
         epochNanos: Int64,

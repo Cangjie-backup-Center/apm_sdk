@@ -102,7 +102,7 @@ public open class AbstractInstrument<BuilderT> <: MetricData where BuilderT <: P
         this.maxCardinality = super.DEFAULT_MAX_CARDINALITY - 1
         AbstractMetricReader.put(name, metric)
     }
-    protected func handler(tags: Attributes, calculateType!: ?CalculateType = None): AggregatorHandle<BuilderT> {
+    protected func handler(tags: Attributes, interval!: ?Int64 = None, calculateType!: ?CalculateType = None): AggregatorHandle<BuilderT> {
         var attributes = tags
         if (let Some(v) <- handlers.get(attributes)) {
             return v
@@ -121,7 +121,11 @@ public open class AbstractInstrument<BuilderT> <: MetricData where BuilderT <: P
             if (let Some(v) <- calculateType) {
                 newHandle = aggregator.createHandle(v)
             } else {
-                newHandle = aggregator.createHandle()
+                if (let Some(v) <- interval) {
+                    newHandle = aggregator.createHandle(v)
+                } else {
+                    newHandle = aggregator.createHandle()
+                }
             }
         }
         let putOption = handlers.putIfAbsent(attributes, newHandle.getOrThrow())

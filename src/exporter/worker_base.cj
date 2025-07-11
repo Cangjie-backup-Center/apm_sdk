@@ -20,7 +20,7 @@
  * you may redistribute such product without providing attribution as would
  * otherwise be required by Sections 4(a), 4(b) and 4(d) of the License.
  */
- 
+
 package exporter
 
 from std import runtime.*
@@ -39,6 +39,10 @@ public abstract class AbstractWorkerBase <: IWorker {
             MetricConst.REQUEST_ACTIVE_TOTAL_COUNT.unit).setDescription(MetricConst.REQUEST_ACTIVE_TOTAL_COUNT.desc).
             build()
         MetricHolder.put(MetricConst.REQUEST_ACTIVE_TOTAL_COUNT.key, requestActiveTotalCount)
+
+        let rps = meter.counterBuilder(MetricConst.REQUEST_PER_SECOND.key).ofDoubles().setUnit(
+            MetricConst.REQUEST_PER_SECOND.unit).setDescription(MetricConst.REQUEST_PER_SECOND.desc).build()
+        MetricHolder.put(MetricConst.REQUEST_PER_SECOND.key, rps)
 
         let requestActiveMaxTime = meter.counterBuilder(MetricConst.REQUEST_ACTIVE_MAX_TIME.key).ofDoubles().setUnit(
             MetricConst.REQUEST_ACTIVE_MAX_TIME.unit).setDescription(MetricConst.REQUEST_ACTIVE_MAX_TIME.desc).build()
@@ -62,7 +66,8 @@ public abstract class AbstractWorkerBase <: IWorker {
             }
         )
         this.meter.gaugeBuilder(MetricConst.INTERNAL_SPAN_TIMESTAMP_SIZE.key).ofLongs().setDescription(
-            MetricConst.INTERNAL_SPAN_TIMESTAMP_SIZE.desc).setUnit(MetricConst.INTERNAL_SPAN_TIMESTAMP_SIZE.unit).callback(
+            MetricConst.INTERNAL_SPAN_TIMESTAMP_SIZE.desc).setUnit(MetricConst.INTERNAL_SPAN_TIMESTAMP_SIZE.unit).
+            callback(
             {
                 measurement => measurement.record(
                     Consts.SPAN_TIMESTAMP.size,

@@ -31,6 +31,11 @@ public interface IDoubleCounter {
     //monotonic 只允许正值
     func add(increment: Float64, tags: Attributes): Unit
 
+    //monotonic 只允许正值,interval 指的是计算每间隔interval时间的平均值=rps
+    func add(increment: Float64, interval: Int64): Unit
+    //monotonic 只允许正值
+    func add(increment: Float64, tags: Attributes, interval: Int64): Unit
+
     //扩展功能，额外计算最大值/最小值/平均值
     func calculate(increment: Float64, calculateType: CalculateType): Unit
     //monotonic 只允许正值

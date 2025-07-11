@@ -348,7 +348,16 @@ public class DoubleCounter <: AbstractInstrument<CounterPointData<Float64>> & ID
         }
         super.handler(tags).recordDouble(increment)
     }
-
+    public override func add(increment: Float64, interval: Int64): Unit {
+        this.add(increment, Attributes.default(), interval)
+    }
+    public override func add(increment: Float64, tags: Attributes, interval: Int64): Unit {
+        if (increment < 0.0) {
+            logger.error("Counters can only increase. Instrument DoubleCounter has recorded a negative value.")
+            return
+        }
+        super.handler(tags, interval: interval).recordDouble(increment)
+    }
     public override func calculate(increment: Float64, calculateType: CalculateType): Unit {
         if (increment < 0.0) {
             logger.error("Counters can only increase. Instrument DoubleCounter has recorded a negative value.")
