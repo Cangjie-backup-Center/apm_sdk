@@ -35,6 +35,23 @@ public abstract class AbstractWorkerBase <: IWorker {
     public init(meterProvider: AbstractMeterProvider) {
         this.meter = meterProvider.meterBuilder("io.opentelemetry.sdk.trace").build()
 
+        let requestActive0_2Count = meter.counterBuilder(MetricConst.REQUEST_ACTIVE_0_2_COUNT.key).setUnit(
+            MetricConst.REQUEST_ACTIVE_0_2_COUNT.unit).setDescription(MetricConst.REQUEST_ACTIVE_0_2_COUNT.desc).build()
+        MetricHolder.put(MetricConst.REQUEST_ACTIVE_0_2_COUNT.key, requestActive0_2Count)
+
+        let requestActive3_4Count = meter.counterBuilder(MetricConst.REQUEST_ACTIVE_3_4_COUNT.key).setUnit(
+            MetricConst.REQUEST_ACTIVE_3_4_COUNT.unit).setDescription(MetricConst.REQUEST_ACTIVE_3_4_COUNT.desc).build()
+        MetricHolder.put(MetricConst.REQUEST_ACTIVE_3_4_COUNT.key, requestActive3_4Count)
+
+        let requestActive5_7Count = meter.counterBuilder(MetricConst.REQUEST_ACTIVE_5_7_COUNT.key).setUnit(
+            MetricConst.REQUEST_ACTIVE_5_7_COUNT.unit).setDescription(MetricConst.REQUEST_ACTIVE_5_7_COUNT.desc).build()
+        MetricHolder.put(MetricConst.REQUEST_ACTIVE_5_7_COUNT.key, requestActive5_7Count)
+
+        let requestActive8_OverCount = meter.counterBuilder(MetricConst.REQUEST_ACTIVE_8_OVER_COUNT.key).setUnit(
+            MetricConst.REQUEST_ACTIVE_8_OVER_COUNT.unit).setDescription(MetricConst.REQUEST_ACTIVE_8_OVER_COUNT.desc).
+            build()
+        MetricHolder.put(MetricConst.REQUEST_ACTIVE_8_OVER_COUNT.key, requestActive8_OverCount)
+
         let requestActiveTotalCount = meter.counterBuilder(MetricConst.REQUEST_ACTIVE_TOTAL_COUNT.key).setUnit(
             MetricConst.REQUEST_ACTIVE_TOTAL_COUNT.unit).setDescription(MetricConst.REQUEST_ACTIVE_TOTAL_COUNT.desc).
             build()

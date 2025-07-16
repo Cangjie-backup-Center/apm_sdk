@@ -52,6 +52,26 @@ public class MetricConst {
         "每秒rps",
         "个"
     )
+    public static let REQUEST_ACTIVE_0_2_COUNT = MetricConst(
+        "app.request.active.cost0-2.count",
+        "活动请求数[0-3)秒",
+        "s"
+    )
+    public static let REQUEST_ACTIVE_3_4_COUNT = MetricConst(
+        "app.request.active.cost3-4.count",
+        "活动请求数[3-5)秒",
+        "s"
+    )
+    public static let REQUEST_ACTIVE_5_7_COUNT = MetricConst(
+        "app.request.active.cost5-7.count",
+        "活动请求数[5-8)秒",
+        "s"
+    )
+    public static let REQUEST_ACTIVE_8_OVER_COUNT = MetricConst(
+        "app.request.active.cost8-over.count",
+        "活动请求数[8-∞)秒",
+        "s"
+    )
     public static let REQUEST_ACTIVE_MAX_TIME = MetricConst("app.request.active.max.time", "最大请求时间", "ms")
     public static let RESPONSE_TIME_AVG = MetricConst("app.response-time.avg", "平均响应时间", "ms")
     public static let REQUEST_FAILED = MetricConst("app.request.failed", "请求失败", "个")

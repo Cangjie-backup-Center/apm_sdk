@@ -178,6 +178,7 @@ public class Tracer <: ITracer & Serializable<ITracer> {
         TraceHolder.removeTrace()
         CommonUtils.SPAN_INCETMENT.set(None)
         if (this.spans.isEmpty()) {
+            logger.info("this trace ${id} filtered by samplers,igonre upload")
             return
         }
         logger.debug("############trace size[${this.spans.size}] finish,stack=${stackList.size}.############")

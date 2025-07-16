@@ -23,8 +23,11 @@
 
 package sdk.common.exception
 
-public class ResponseException <: Exception {
+public class ResponseException <: Exception & CauseEmbedded {
     public init(message: String) {
         super(message)
+    }
+    public func getCause(): ?Exception {
+        this
     }
 }

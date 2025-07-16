@@ -35,6 +35,7 @@ from crypto import crypto.SecureRandom
 from std import fs.*
 from std import io.{OutputStream, StringWriter}
 from std import collection.concurrent.ConcurrentHashMap
+import sdk.common.exception.CauseEmbedded
 
 public open class CommonUtils {
     public static let FIELD_SEPARATOR = ' '
@@ -167,6 +168,15 @@ public open class CommonUtils {
     public static func unixTimeStamp(): Duration {
         return DateTime.now().toUnixTimeStamp()
     }
+
+    public static func now(): DateTime {
+        return DateTime.now()
+    }
+
+    public static func subtraction(milliseconds: Int64, time: DateTime): Int64 {
+        return time.addNanoseconds(-RANDOM.nextInt64(milliseconds) * 1000000).toUnixTimeStamp().toMilliseconds()
+    }
+
     /* 
        当前时间戳(秒)
      */
@@ -284,7 +294,8 @@ public open class CommonUtils {
         }
         return builder.toString()
     }
-    public static func appendCause(
+
+    private static func appendCause(
         builder: StringBuilder,
         indent: String,
         depth: AtomicInt64,
@@ -298,14 +309,14 @@ public open class CommonUtils {
             }
 
             builder.append(LINE_SEPARATOR)
-            builder.append(indent + "Cause: " + cause.toString())
+            builder.append(indent + "cause: " + cause.toString())
             builder.append(LINE_SEPARATOR)
-            builder.append("${indent}Detail stack traces:")
+            builder.append("${indent}detail stack traces:")
             builder.append(LINE_SEPARATOR)
 
             let traces = cause.getStackTrace()
             for (trace in traces) {
-                builder.append(indent + INDENT_STEP)
+                builder.append(indent)
                 builder.append(
                     "at " + trace.declaringClass + "." + trace.methodName + "(" + trace.fileName + ":" +
                         "${trace.lineNumber}" + ")"
@@ -319,12 +330,77 @@ public open class CommonUtils {
                         return
                     }
 
-                    appendCause(builder, indent + INDENT_STEP, depth, causeEmbbed)
+                    appendCause(builder, indent, depth, causeEmbbed)
                 }
             }
         }
     }
-}
-public interface CauseEmbedded {
-    func getCause(): ?Exception
+
+    public static func getStackTrace(exception: Exception): String {
+        var builder = StringBuilder()
+        let separator = "+::"
+        let stacks = exception.getStackTrace()
+        var num = 0
+        for (stack in stacks) {
+            num++
+            builder.append("at ")
+            builder.append(stack.declaringClass)
+            builder.append(".")
+            builder.append(stack.methodName)
+            builder.append("(")
+            builder.append(stack.fileName)
+            builder.append(":")
+            builder.append(stack.lineNumber)
+            builder.append(")")
+            if (num < stacks.size) {
+                builder.append(separator)
+            }
+        }
+        if (let Some(causeEmbbed) <- exception as CauseEmbedded) {
+            if (let Some(innerCause) <- causeEmbbed.getCause()) {
+                if (refEq(innerCause, exception)) {
+                    return builder.toString()
+                }
+                let depth = AtomicInt64(0)
+                appendCause(builder, depth, separator, causeEmbbed)
+            }
+        }
+        return builder.toString()
+    }
+
+    private static func appendCause(
+        builder: StringBuilder,
+        depth: AtomicInt64,
+        separator: String,
+        causeEmbbed: CauseEmbedded
+    ): Unit {
+        if (let Some(cause) <- causeEmbbed.getCause()) {
+            depth.fetchAdd(1)
+            if (depth.load() > MAX_CAUSE_DEPTH) {
+                // 避免无限循环
+                return
+            }
+            let traces = cause.getStackTrace()
+            var num = 0
+            for (trace in traces) {
+                num++
+                builder.append(
+                    "at " + trace.declaringClass + "." + trace.methodName + "(" + trace.fileName + ":" +
+                        "${trace.lineNumber}" + ")"
+                )
+                if (num < traces.size) {
+                    builder.append(separator)
+                }
+            }
+
+            if (let Some(causeEmbbed) <- cause as CauseEmbedded) {
+                if (let Some(innerCause) <- causeEmbbed.getCause()) {
+                    if (refEq(innerCause, cause)) {
+                        return
+                    }
+                    appendCause(builder, depth, separator, causeEmbbed)
+                }
+            }
+        }
+    }
 }

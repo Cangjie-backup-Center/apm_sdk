@@ -173,16 +173,10 @@ public class ApmLoggerRecord {
 
     private static func getThreadName() {
         let thread = Thread.currentThread
-        let build = StringBuilder()
-        build.append("thread [id=")
-        build.append(thread.id)
-        if (!thread.name.isEmpty()) {
-            build.append(",")
-            build.append("name=")
-            build.append(thread.name)
+        if (thread.name.isEmpty()) {
+            thread.name = "cangjie-worker-thread"
         }
-        build.append("]")
-        return build.toString()
+        return "[${thread.name}-${thread.id}]"
     }
 }
 public class ApmLoggerRecordFormatter {
@@ -192,9 +186,9 @@ public class ApmLoggerRecordFormatter {
         build.append(CommonUtils.FIELD_SEPARATOR)
         build.append(record.level.toString())
         build.append(CommonUtils.FIELD_SEPARATOR)
-        build.append(record.name.toString())
-        build.append(CommonUtils.FIELD_SEPARATOR)
         build.append(record.threadName)
+        build.append(CommonUtils.FIELD_SEPARATOR)
+        build.append(record.name.toString())
         build.append(CommonUtils.FIELD_SEPARATOR)
         build.append(record.message)
         if (let Some(ex) <- record.exception) {

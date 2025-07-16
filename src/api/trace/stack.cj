@@ -27,32 +27,23 @@ from serialization import serialization.*
 from encoding import json.*
 import sdk.common.util.CommonUtils
 
-
 public class Stack <: ToString & Serializable<Stack> {
     private let threadId: Int64
-    private let threadName: String
-    private var createTime: Int64 = CommonUtils.timestamp()
+    private var threadName: String
+    private let createTime: Int64
     public var stack: String
-    public init(ex: Exception) {
+    public init(createTime: Int64, ex: Exception) {
         let thread = Thread.currentThread
         this.threadId = thread.id
         this.threadName = thread.name
-        let stacks = ex.getStackTrace()
-        let builder = StringBuilder()
-        for (stack in stacks) {
-            builder.append(stack.declaringClass)
-            builder.append(".")
-            builder.append(stack.methodName)
-            builder.append("(")
-            builder.append(stack.fileName)
-            builder.append(":")
-            builder.append(stack.lineNumber)
-            builder.append(")")
+        this.createTime = createTime
+        if (this.threadName.isEmpty()) {
+            this.threadName = "cangjie-worker-thread-${thread.id}"
         }
-        this.stack = builder.toString()
+        this.stack = CommonUtils.getStackTrace(ex)
     }
-    public static func create(e: Exception) {
-        return Stack(e)
+    public static func create(createTime: Int64, e: Exception) {
+        return Stack(createTime, e)
     }
     public override func serialize(): DataModel {
         return DataModelStruct().add(field<Int64>("threadId", this.threadId)).add(

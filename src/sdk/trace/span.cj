@@ -184,8 +184,8 @@ public class Span <: ISpan {
         return this
     }
     public override func end(): Unit {
+        let now = CommonUtils.unixTimeStamp()
         let segmentId = this.getSpanContext().getSegmentId()
-        this.endTime = CommonUtils.unixTimeStamp()
         if (this.statusCode.value() != SpanStatus.ERROR.value()) {
             this.statusCode = SpanStatus.OK
         }
@@ -204,7 +204,7 @@ public class Span <: ISpan {
             let time = CommonUtils.timestamp() -
                 Consts.SPAN_TIMESTAMP.get(segmentId).getOrThrow().get(this.sequence).getOrThrow()
             if (time > config.stackTimeoutProp) {
-                stackList.append(Stack.create(Exception()))
+                stackList.append(Stack.create(now.toMilliseconds(), Exception()))
                 logger.debug("&&&&&&&& this span ${this.spanContext.getSpanId()} processed time=${time}ms &&&&&&&&")
             }
         }
@@ -224,6 +224,7 @@ public class Span <: ISpan {
             //this.spans.clear()
             logger.debug("clean resource success")
         }
+        this.endTime = CommonUtils.unixTimeStamp()
     }
 
     public override func serialize(): DataModel {
@@ -235,6 +236,7 @@ public class Span <: ISpan {
             field<Int64>("startTime", this.startTime.toMilliseconds())).add(
             field<Int64>("endTime", this.endTime.toMilliseconds())).add(field<Int64>("nextSpanId", -1)).add(
             field<Int64>("gapTime", 0)).add(field<Int64>("count", 1))
+        dm.add(field<Int64>("duration", this.endTime.toMilliseconds() - startTime.toMilliseconds()))
         dm.add(field<String>("type", this.compent.spanType()))
         dm.add(field<String>("layer", this.compent.layer().value()))
         dm.add(field<String>("kind", this.compent.spanKind().wg()))
@@ -285,12 +287,14 @@ public class Span <: ISpan {
     public override func recordException(ex: Exception): ISpan {
         let segmentId = this.getSpanContext().getSegmentId()
         if (let Some(x) <- Consts.EXCEPTION_CACHE.get()) {
-            if (x.contains(CommonUtils.getStackTraces(ex).hashCode())) {
+            if (x.contains(CommonUtils.getStackTrace(ex).hashCode())) {
                 return this
+            } else {
+                x.put(CommonUtils.getStackTrace(ex).hashCode())
             }
         } else {
             let set = HashSet<Int64>()
-            set.put(CommonUtils.getStackTraces(ex).hashCode())
+            set.put(CommonUtils.getStackTrace(ex).hashCode())
             Consts.EXCEPTION_CACHE.set(set)
         }
         this.addEvent(
@@ -298,7 +302,7 @@ public class Span <: ISpan {
             Attributes.of(
                 SemanticAttributes.EXCEPTION_MESSAGE.value(),
                 ex.message
-            ).addString(SemanticAttributes.EXCEPTION_STACKTRACE.value(), CommonUtils.getStackTraces(ex))
+            ).addString(SemanticAttributes.EXCEPTION_STACKTRACE.value(), CommonUtils.getStackTrace(ex))
         )
         this.setStatus(SpanStatus.ERROR, ex.toString())
         return this
