@@ -20,9 +20,23 @@
  * you may redistribute such product without providing attribution as would
  * otherwise be required by Sections 4(a), 4(b) and 4(d) of the License.
  */
+package unit_test
 
-from std import unittest.*
-from apm_sdk import sdk.common.util.*
+import stdx.unittest.data.*
+import apm_sdk.sdk.common.util.*
+import apm_sdk.api.trace.*
+import apm_sdk.api.*
+import apm_sdk.api.trace.enums.*
+import apm_sdk.exporter.*
+import apm_sdk.sdk.common.config.*
+import apm_sdk.sdk.resource.SdkResource
+import apm_sdk.sdk.trace.*
+import apm_sdk.sdk.trace.samplers.*
+import apm_sdk.sdk.*
+import apm_sdk.sdk.metric.*
+import apm_sdk.exporter.metric.*
+import apm_sdk.api.resource.Attributes
+import apm_sdk.sdk.common.consts.Consts
 
 @Test
 public class TraceTest {
@@ -55,7 +69,7 @@ public class TraceTest {
             rootSpan.end()
         }
         spawn {
-             =>
+            =>
             let t = ot.getTracer(rootSpan).build()
             let spawnSpan = t.spanBuilder("/spawn").startSpan()
             try (scope = spawnSpan.makeCurrent()) {
@@ -72,11 +86,14 @@ public class TraceTest {
     }
     private func span_child(tracer: ITracer) {
         //创建子span
-        let childSpan = tracer.spanBuilder("/span_child").addAttribute(SemanticAttributes.HTTP_METHOD, "PUT").
-            addAttribute(
-            SemanticAttributes.HTTP_URL,
-            "/ot"
-        ).startSpan()
+        let childSpan = tracer
+            .spanBuilder("/span_child")
+            .addAttribute(SemanticAttributes.HTTP_METHOD, "PUT")
+            .addAttribute(
+                SemanticAttributes.HTTP_URL,
+                "/ot"
+            )
+            .startSpan()
         try (scope = childSpan.makeCurrent()) {
             println("process span_child.")
             sleep(100 * Duration.millisecond)
@@ -93,10 +110,12 @@ public class TraceTest {
             let parentSpan = tracer.spanBuilder("/parent").startSpan()
             //创建父span
             try (scope = parentSpan.makeCurrent()) {
-                parentSpan.addAttribute(SemanticAttributes.HTTP_METHOD, "GET").addAttribute(
-                    SemanticAttributes.HTTP_URL,
-                    "/parent"
-                )
+                parentSpan
+                    .addAttribute(SemanticAttributes.HTTP_METHOD, "GET")
+                    .addAttribute(
+                        SemanticAttributes.HTTP_URL,
+                        "/parent"
+                    )
                 parentSpan.addEvent("init")
                 parentSpan.addEvent("process", Attributes.of("key", 1.6).addInt("value", 1))
                 println("process parent.")
@@ -120,10 +139,14 @@ public class TraceTest {
     }
     private func child(tracer: ITracer) {
         //创建子span
-        let childSpan = tracer.spanBuilder("/child").addAttribute(SemanticAttributes.HTTP_METHOD, "DELETE").addAttribute(
-            SemanticAttributes.HTTP_URL,
-            "/child"
-        ).startSpan()
+        let childSpan = tracer
+            .spanBuilder("/child")
+            .addAttribute(SemanticAttributes.HTTP_METHOD, "DELETE")
+            .addAttribute(
+                SemanticAttributes.HTTP_URL,
+                "/child"
+            )
+            .startSpan()
         try (scope = childSpan.makeCurrent()) {
             sleep(100 * Duration.millisecond)
             println("process child.")

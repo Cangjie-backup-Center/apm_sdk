@@ -20,24 +20,21 @@
  * you may redistribute such product without providing attribution as would
  * otherwise be required by Sections 4(a), 4(b) and 4(d) of the License.
  */
+package unit_test
 
-from apm_sdk import api.trace.*
-from apm_sdk import api.*
-from apm_sdk import api.trace.enums.*
-from apm_sdk import exporter.*
-from apm_sdk import sdk.common.config.*
-from apm_sdk import sdk.resource.SdkResource
-from apm_sdk import sdk.trace.*
-from apm_sdk import sdk.trace.samplers.*
-from apm_sdk import sdk.*
-from std import collection.{HashMap, ArrayList}
-from std import sync.sleep
-from std import time.{Duration, DurationExtension}
-from net import http.HttpHeaders
-from apm_sdk import sdk.metric.*
-from apm_sdk import exporter.metric.*
-from apm_sdk import api.resource.Attributes
-from apm_sdk import sdk.common.consts.Consts
+import apm_sdk.api.trace.*
+import apm_sdk.api.*
+import apm_sdk.api.trace.enums.*
+import apm_sdk.exporter.*
+import apm_sdk.sdk.common.config.*
+import apm_sdk.sdk.resource.SdkResource
+import apm_sdk.sdk.trace.*
+import apm_sdk.sdk.trace.samplers.*
+import apm_sdk.sdk.*
+import apm_sdk.sdk.metric.*
+import apm_sdk.exporter.metric.*
+import apm_sdk.api.resource.Attributes
+import apm_sdk.sdk.common.consts.Consts
 
 public class TestUtil {
     //保证整个应用初始化一次
@@ -52,9 +49,12 @@ public class TestUtil {
         //声明Tracer输出
         let tracerExporter = TraceExporter.builder(resouce).build()
         //声明Tracer执行器
-        let tracerProvider = TracerProvider.builder().addProcessor(
-            BatchProcessor.builder(tracerExporter, meterProvider).build()).setConfig(config).setSampler(
-            GloabalRatioBasedSampler.create(0.5)).build()
+        let tracerProvider = TracerProvider
+            .builder()
+            .addProcessor(BatchProcessor.builder(tracerExporter, meterProvider).build())
+            .setConfig(config)
+            .setSampler(GloabalRatioBasedSampler.create(0.5))
+            .build()
         return OpenTelemetry.builder().tracerProvider(tracerProvider).build()
     }
 }
