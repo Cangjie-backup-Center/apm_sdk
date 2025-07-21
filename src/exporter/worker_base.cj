@@ -105,7 +105,7 @@ public abstract class AbstractWorkerBase <: IWorker {
             MetricConst.HEAP_USED.unit).callback(
             {
                 measurement => measurement.record(
-                    MemoryInfo.allocatedHeapSize,
+                    getAllocatedHeapSize(),
                     Attributes.of("from", "cnative")
                 )
             }
@@ -114,7 +114,7 @@ public abstract class AbstractWorkerBase <: IWorker {
             MetricConst.HEAP_MAX.unit).callback(
             {
                 measurement => measurement.record(
-                    MemoryInfo.maxHeapSize,
+                    getMaxHeapSize(),
                     Attributes.of("from", "cnative")
                 )
             }
@@ -124,7 +124,7 @@ public abstract class AbstractWorkerBase <: IWorker {
             {
                 measurement => measurement.record(
                     Float64.parse(
-                        (Float64(MemoryInfo.allocatedHeapSize) / Float64(MemoryInfo.maxHeapSize) * 100.0).format("0.2")),
+                        (Float64(getAllocatedHeapSize()) / Float64(getMaxHeapSize()) * 100.0).format("0.2")),
                     Attributes.of("from", "cnative").addInt("retainDecimals", 2)
                 )
             }
@@ -133,7 +133,7 @@ public abstract class AbstractWorkerBase <: IWorker {
             setUnit(MetricConst.THREAD_COUNT.unit).callback(
             {
                 measurement => measurement.record(
-                    ThreadInfo.threadCount,
+                    getThreadCount(),
                     Attributes.of("from", "cnative")
                 )
             }
@@ -142,8 +142,27 @@ public abstract class AbstractWorkerBase <: IWorker {
             MetricConst.THREAD_BLOCKING_COUNT.desc).setUnit(MetricConst.THREAD_BLOCKING_COUNT.unit).callback(
             {
                 measurement => measurement.record(
-                    ThreadInfo.blockingThreadCount,
+                    getBlockingThreadCount(),
                     Attributes.of("from", "cnative")
+                )
+            }
+        )
+          this.meter.gaugeBuilder(MetricConst.GC_COUNT.key).ofLongs().setDescription(MetricConst.GC_COUNT.desc).
+            setUnit(MetricConst.GC_COUNT.unit).callback(
+            {
+                measurement => measurement.record(
+                    getGCCount(),
+                    Attributes.of("gc", "count")
+                )
+            }
+        )
+
+          this.meter.gaugeBuilder(MetricConst.GC_TIME.key).ofLongs().setDescription(MetricConst.GC_TIME.desc).
+            setUnit(MetricConst.GC_TIME.unit).callback(
+            {
+                measurement => measurement.record(
+                    getGCTime() / 1000000,
+                    Attributes.of("gc", "time")
                 )
             }
         )

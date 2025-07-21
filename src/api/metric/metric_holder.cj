@@ -74,6 +74,8 @@ public class MetricConst {
         "活动请求数[8-∞)秒",
         "s"
     )
+    public static let GC_COUNT = MetricConst("jvm.gc.full-gc.count", "Full GC次数", "个")
+    public static let GC_TIME = MetricConst("jvm.gc.full-gc.time", "Full GC时间", "ms")
     public static let REQUEST_ACTIVE_MAX_TIME = MetricConst("app.request.active.max.time", "最大请求时间", "ms")
     public static let RESPONSE_TIME_AVG = MetricConst("app.response-time.avg", "平均响应时间", "ms")
     public static let REQUEST_FAILED = MetricConst("app.request.failed", "请求失败", "个")
