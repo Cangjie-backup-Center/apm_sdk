@@ -21,9 +21,23 @@
  * otherwise be required by Sections 4(a), 4(b) and 4(d) of the License.
  */
 
-package trace
+package basic_example.trace
 
-from apm_sdk import api.trace.SpanContext
+import apm_sdk.api.trace.SpanContext
+import basic_example.config.TelemetryConfig
+import apm_sdk.sdk.OpenTelemetry
+import apm_sdk.sdk.trace.*
+import apm_sdk.api.trace.enums.*
+import apm_sdk.api.trace.IScope
+import apm_sdk.macros.*
+import apm_sdk.sdk.common.log.*
+import std.random.*
+import apm_sdk.api.trace.ISpan
+import stdx.net.http.HttpHeaders
+import apm_sdk.api.resource.Attributes
+import apm_sdk.sdk.common.util.HttpClient
+//避免与宏@Context冲突
+import apm_sdk.api.trace.{TraceHolder, ITracer, Context as TraceContext}
 /*
  * 宏实现trace 示例
  */
@@ -40,10 +54,10 @@ public class TraceMacros {
 
     @ApmSpan["/root"]
     public func start(): Unit {
+        sleep(Random().nextInt64(3000) * Duration.millisecond)
         macrosSpan.setCompent(Compent.WOODS)
         //显示创建父span，span嵌套场景
         runParent()
-        sleep(3 * Duration.second)
     }
 
     @ApmSpanAsync["/cangjie/spawn_call/one"]
@@ -51,7 +65,7 @@ public class TraceMacros {
         //创建span3，跨线程并嵌套场景
         //该异步线程为一个新的segment span编号从0开始
         macrosSpan.setCompent(Compent.SERVER)
-        for (x in (0..2)) {
+        for (x in (0..Random().nextInt64(10))) {
             child3_child(macrosTrace, x)
         }
     }
@@ -61,7 +75,7 @@ public class TraceMacros {
         //创建span4，跨线程并嵌套场景
         //该异步线程为一个新的segment span编号从0开始
         macrosSpan.addAttribute("spawn_call", true).setCompent(Compent.HTTP_SERVER)
-        child5_child(macrosTrace, 999)
+        child5_child(macrosTrace, Random().nextInt64(500))
     }
 
     @ApmSpan["/tow"]
@@ -69,7 +83,7 @@ public class TraceMacros {
         //创建span2，单个span执行场景
         macrosSpan.setCompent(Compent.HTTP_CURL).setFlowType(FlowType.EXIT)
         sleep(Random().nextInt64(1800) * Duration.millisecond)
-        child1(100)
+        child1(Random().nextInt64(600))
         //创建异步span3，跨线程并嵌套场景
         asyncSpan(macrosSpan)
     }
@@ -82,12 +96,13 @@ public class TraceMacros {
         )
         macrosSpan.addEvent("log", Attributes.of("init", true))
         macrosSpan.addEvent("log", Attributes.of("process", false))
-        for (x in (0..2)) {
+        sleep(Random().nextInt64(3500) * Duration.millisecond)
+        for (x in (0..Random().nextInt64(5))) {
             //循环启动子span
             child(x)
         }
         macrosSpan.addEvent("log", Attributes.of("end", true))
-        //创建同步span2
+        //创建同步span20
         apmSpan(macrosSpan.getSpanContext())
         return macrosSpan
     }

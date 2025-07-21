@@ -1,26 +1,26 @@
-package config
+package basic_example.config
 
-from apm_sdk import api.trace.*
-from apm_sdk import api.metric.*
-from apm_sdk import api.*
-from apm_sdk import api.trace.enums.*
-from apm_sdk import exporter.*
-from apm_sdk import sdk.common.config.*
-from apm_sdk import sdk.resource.SdkResource
-from apm_sdk import sdk.common.log.*
-from apm_sdk import sdk.common.consts.Consts
-from apm_sdk import sdk.trace.*
-from apm_sdk import sdk.trace.samplers.*
-from apm_sdk import sdk.*
-from std import log.LogLevel
-from std import collection.{HashMap, ArrayList}
-from std import sync.sleep
-from std import time.{Duration, DurationExtension}
-from net import http.HttpHeaders
-from apm_sdk import sdk.metric.*
-from apm_sdk import exporter.metric.*
-from apm_sdk import api.resource.Attributes
-from apm_sdk import api.resource.enums.ResourceAttributes
+import apm_sdk.api.trace.*
+import apm_sdk.api.metric.*
+import apm_sdk.api.*
+import apm_sdk.api.trace.enums.*
+import apm_sdk.exporter.*
+import apm_sdk.sdk.common.config.*
+import apm_sdk.sdk.resource.SdkResource
+import apm_sdk.sdk.common.log.*
+import apm_sdk.sdk.common.consts.Consts
+import apm_sdk.sdk.trace.*
+import apm_sdk.sdk.trace.samplers.*
+import apm_sdk.sdk.*
+import stdx.log.LogLevel
+import std.collection.{HashMap, ArrayList}
+import std.sync.*
+import std.time.*
+import stdx.net.http.HttpHeaders
+import apm_sdk.sdk.metric.*
+import apm_sdk.exporter.metric.*
+import apm_sdk.api.resource.Attributes
+import apm_sdk.api.resource.enums.ResourceAttributes
 
 public class TelemetryConfig {
     private static let OPEN_TELEMETRY: OpenTelemetry
@@ -39,10 +39,11 @@ public class TelemetryConfig {
 
         //声明Metric输出
         //let metricExporter = MetricExporter.builder(resouce).setConnector("http://localhost:8900").build()
-        //let metricExporter = MetricExporter.builder(resouce).setPrintOnly(true).build()
-        let metricExporter = MetricExporter.builder(resouce).setWebgate("http://demo.bessystem.com:32112/wg-browser-collector/api/v1").build()
+        let metricExporter = MetricExporter.builder(resouce).setPrintOnly(true).build()
+        //let metricExporter = MetricExporter.builder(resouce).setWebgate("http://demo.bessystem.com:32112/wg-browser-collector/api/v1").build()
 
-        let config = CommonConfig.builder().rate(true).maxDirectory(30).filePrefix("./apm").build()
+        //let config = CommonConfig.builder().rate(true).maxDirectory(30).filePrefix("./apm").build()
+        let config = CommonConfig.builder().maxStack(3).stackTimeout(2000).build()
         //声明Metric执行器
         let reader = MetricReader.builder(metricExporter).setInterval(5000).build()
 
@@ -50,10 +51,10 @@ public class TelemetryConfig {
 
         //声明Tracer输出
         //let tracerExporter = TraceExporter.builder(resouce).setConnector("http://localhost:8900").build()
-        //let tracerExporter = TraceExporter.builder(resouce).setPrintOnly(true).build()
-        let tracerExporter = TraceExporter.builder(resouce).setWebgate("http://demo.bessystem.com:32112/wg-browser-collector/api/v1").build()
+        let tracerExporter = TraceExporter.builder(resouce).setPrintOnly(true).build()
+        //let tracerExporter = TraceExporter.builder(resouce).setWebgate("http://demo.bessystem.com:32112/wg-browser-collector/api/v1").build()
         //手动指定采样器采样频率，默认0.1即10%采样
-        let rate = 0.2
+        let rate = 0.6
         //声明Tracer执行器
         let tracerProvider = TracerProvider.builder().addProcessor(
             BatchProcessor.builder(tracerExporter, meterProvider).build()).setConfig(config).setSampler(

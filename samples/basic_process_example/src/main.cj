@@ -21,19 +21,16 @@
  * otherwise be required by Sections 4(a), 4(b) and 4(d) of the License.
  */
 
-from std import sync.sleep
-from std import random.*
-from std import time.{Duration, DurationExtension}
-from apm_sdk import sdk.trace.samplers.*
-from std import os.*
-from apm_sdk import sdk.common.consts.Consts
-from apm_sdk import sdk.common.log.ApmLogger
-from std import os.getEnv
-import trace.Server
+package basic_process_example
+
+import std.sync.*
+import std.random.*
+import std.time.*
+import apm_sdk.sdk.trace.samplers.*
+import apm_sdk.sdk.common.consts.Consts
+import apm_sdk.sdk.common.log.ApmLogger
+import basic_process_example.trace.Server
 
 main(): Unit {
-    //metric
-    //Metric().start()
-    //trace
     Server()
 }

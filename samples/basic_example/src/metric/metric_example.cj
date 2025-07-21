@@ -21,23 +21,23 @@
  * otherwise be required by Sections 4(a), 4(b) and 4(d) of the License.
  */
 
-package metric
+package basic_example.metric
 
-from apm_sdk import api.metric.*
-from apm_sdk import api.*
-from apm_sdk import exporter.metric.*
-from apm_sdk import sdk.common.config.*
-from apm_sdk import sdk.resource.SdkResource
-from apm_sdk import sdk.common.log.*
-from apm_sdk import sdk.metric.*
-from apm_sdk import sdk.*
-from std import log.LogLevel
-from std import collection.{HashMap, ArrayList}
-from std import sync.sleep
-from std import time.{Duration, DurationExtension}
-from apm_sdk import api.resource.Attributes
-import config.*
-from std import random.*
+import apm_sdk.api.metric.*
+import apm_sdk.api.*
+import apm_sdk.exporter.metric.*
+import apm_sdk.sdk.common.config.*
+import apm_sdk.sdk.resource.SdkResource
+import apm_sdk.sdk.common.log.*
+import apm_sdk.sdk.metric.*
+import apm_sdk.sdk.*
+import stdx.log.LogLevel
+import std.collection.{HashMap, ArrayList}
+import std.sync.*
+import std.time.*
+import apm_sdk.api.resource.Attributes
+import basic_example.config.*
+import std.random.*
 
 /*
  * Metric采集 示例（SDK内置了一些指标）
@@ -51,16 +51,27 @@ public class Metric {
     public func start() {
         let array = ArrayList<Int64>()
         let meter = telemetry.getMeter("io.open.oelemetry")
-        let histogram = meter.histogramBuilder("test.histogram").ofLongs().setUnit("4").setDescription("histogram test").
-            build()
-        let upDownCounter = meter.upDownCounterBuilder("test.up.down").ofDoubles().setUnit("3").setDescription(
-            "up down test").build()
+        let histogram = meter
+            .histogramBuilder("test.histogram")
+            .ofLongs()
+            .setUnit("4")
+            .setDescription("histogram test")
+            .build()
+        let upDownCounter = meter
+            .upDownCounterBuilder("test.up.down")
+            .ofDoubles()
+            .setUnit("3")
+            .setDescription("up down test")
+            .build()
         let processCounter = meter.counterBuilder("process").setUnit("2").setDescription("process test").build()
-        meter.gaugeBuilder("array.size").ofLongs().setUnit("1").setDescription("array size").callback(
-            {
+        meter
+            .gaugeBuilder("array.size")
+            .ofLongs()
+            .setUnit("1")
+            .setDescription("array size")
+            .callback({
                 measurement => measurement.record(array.size, Attributes.of("array", "apm").addFloat("aa", 100.0))
-            }
-        )
+            })
 
         let responseTimeAvg = MetricHolder<IDoubleCounter>.get(MetricConst.RESPONSE_TIME_AVG.key)
         let requestActiveMaxTime = MetricHolder<IDoubleCounter>.get(MetricConst.REQUEST_ACTIVE_MAX_TIME.key)
@@ -68,7 +79,7 @@ public class Metric {
         let requestFailed = MetricHolder<ILongCounter>.get(MetricConst.REQUEST_FAILED.key)
         upDownCounter.add(100.1, Attributes.of("updown", true))
         processCounter.add(1, Attributes.of("tttttt", "11111"))
-        array.append(1)
+        array.add(1)
         let random = Random()
         for (x in 0..10) {
             //模拟silo拦截器用开始
@@ -78,16 +89,16 @@ public class Metric {
             requestActiveTotalCount.add(x * random.nextInt64(200))
             //模拟silo拦截器用结束
             histogram.record(x * random.nextInt64(100), Attributes.of("random", true))
-            array.append(x)
+            array.add(x)
             sleep(500 * Duration.millisecond)
         }
         spawn {
-             =>
+            =>
             processCounter.add(1, Attributes.of("aaaa", "11111"))
             processCounter.add(2, Attributes.of("bbbb", "11111"))
             sleep(1 * Duration.second)
-            array.remove(0)
-            array.remove(1)
+            array.remove(at: 0)
+            array.remove(at: 1)
             upDownCounter.add(-88.2, Attributes.of("updown", true))
             processCounter.add(2, Attributes.of("cccc", "11111"))
             processCounter.add(2, Attributes.of("dddd", "11111"))

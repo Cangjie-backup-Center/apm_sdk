@@ -1,0 +1,25 @@
+[dependencies]
+
+[package]
+  vendor = "Beijing Baolande Software Corporation"
+  cjc-version = "1.0.0"
+  name = "basic_example"
+  description = "APM Cangjie SDK: basic example"
+  version = "1.0.0"
+  compile-option = "-g -o0 -Woff all --diagnostic-format=noColor"
+  link-option = ""
+  output-type = "executable"
+  src-dir = "src"
+  target-dir = "build"
+  package-configuration = {}
+
+[target]
+    [target.x86_64-unknown-linux-gnu]
+        [target.x86_64-unknown-linux-gnu.bin-dependencies]
+            path-option = ["${CANGJIE_STDX_PATH}", "../../build/release/apm_sdk"]
+    [target.x86_64-apple-darwin]
+        [target.x86_64-apple-darwin.bin-dependencies]
+            path-option = ["${CANGJIE_STDX_PATH}", "../../build/release/apm_sdk/"]
+    [target.x86_64-w64-mingw32]
+        [target.x86_64-w64-mingw32.bin-dependencies]
+            path-option = ["${CANGJIE_STDX_PATH}", "../../build/release/apm_sdk/"]

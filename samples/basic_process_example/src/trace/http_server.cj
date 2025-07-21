@@ -1,29 +1,26 @@
-package trace
+package basic_process_example.trace
 
-from net import http.ServerBuilder
-from apm_sdk import api.trace.*
-from apm_sdk import api.metric.*
-from apm_sdk import api.*
-from apm_sdk import api.trace.enums.*
-from apm_sdk import exporter.*
-from apm_sdk import sdk.common.config.*
-from apm_sdk import sdk.resource.SdkResource
-from apm_sdk import sdk.common.log.*
-from apm_sdk import api.resource.enums.ResourceAttributes
-from apm_sdk import sdk.trace.*
-from apm_sdk import sdk.trace.samplers.*
-from apm_sdk import sdk.*
-from std import log.LogLevel
-from std import collection.{HashMap, ArrayList}
-from std import sync.sleep
-from std import time.{Duration, DurationExtension}
-from net import http.HttpHeaders
-from apm_sdk import sdk.metric.*
-from apm_sdk import exporter.metric.*
-from apm_sdk import api.resource.Attributes
-from apm_sdk import sdk.common.util.HttpClient
-from std import random.*
-
+import stdx.net.http.ServerBuilder
+import apm_sdk.api.trace.*
+import apm_sdk.api.*
+import apm_sdk.sdk.common.log.*
+import apm_sdk.sdk.trace.*
+import apm_sdk.sdk.trace.samplers.*
+import stdx.log.LogLevel
+import std.sync.*
+import std.time.*
+import stdx.net.http.HttpHeaders
+import apm_sdk.sdk.metric.*
+import apm_sdk.exporter.metric.*
+import apm_sdk.api.resource.Attributes
+import std.random.*
+import basic_process_example.config.TelemetryConfig
+import apm_sdk.sdk.OpenTelemetry
+import apm_sdk.sdk.trace.*
+import apm_sdk.api.trace.enums.*
+import apm_sdk.macros.*
+//避免与宏@Context冲突
+import apm_sdk.api.trace.{TraceHolder, ITracer, Context as TraceContext}
 /*
    模拟另一个HTTP SERVER 启动后发送trace数据
  */

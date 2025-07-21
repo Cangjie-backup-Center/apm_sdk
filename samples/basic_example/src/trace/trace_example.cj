@@ -21,20 +21,27 @@
  * otherwise be required by Sections 4(a), 4(b) and 4(d) of the License.
  */
 
-package trace
+package basic_example.trace
 
-from apm_sdk import api.trace.ISpan
-from apm_sdk import sdk.common.log.*
-from apm_sdk import sdk.common.util.*
-from std import log.LogLevel
-from std import sync.sleep
-from std import random.*
-from std import time.{Duration, DurationExtension}
-from net import http.HttpHeaders
-from apm_sdk import api.resource.Attributes
-from apm_sdk import sdk.common.util.HttpClient
-from apm_sdk import api.trace.enums.FlowType
-from apm_sdk import api.trace.enums.Compent
+import apm_sdk.api.trace.ISpan
+import apm_sdk.sdk.common.log.*
+import apm_sdk.sdk.common.util.*
+import stdx.log.LogLevel
+import std.sync.*
+import std.random.*
+import std.time.*
+import stdx.net.http.HttpHeaders
+import apm_sdk.api.resource.Attributes
+import apm_sdk.sdk.common.util.HttpClient
+import apm_sdk.api.trace.enums.FlowType
+import apm_sdk.api.trace.enums.Compent
+import apm_sdk.sdk.trace.*
+import apm_sdk.api.trace.enums.*
+import apm_sdk.api.trace.*
+import apm_sdk.sdk.OpenTelemetry
+import basic_example.config.TelemetryConfig
+//避免与宏@Context冲突
+import apm_sdk.api.trace.{TraceHolder, ITracer, Context as TraceContext}
 /*
  * 普通实现trace 示例
  */
