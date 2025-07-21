@@ -21,14 +21,14 @@
  * otherwise be required by Sections 4(a), 4(b) and 4(d) of the License.
  */
 
-package exporter
+package apm_sdk.exporter
 
-from std import runtime.*
-from std import format.*
-from std import convert.*
-from std import collection.HashMap
-import api.resource.Attributes
-import sdk.common.consts.Consts
+import std.runtime.*
+import std.convert.*
+import std.collection.HashMap
+import apm_sdk.api.resource.Attributes
+import apm_sdk.sdk.common.consts.Consts
+import apm_sdk.api.metric.*
 
 public abstract class AbstractWorkerBase <: IWorker {
     protected let meter: IMeter

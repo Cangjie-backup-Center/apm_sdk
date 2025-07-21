@@ -21,20 +21,21 @@
  * otherwise be required by Sections 4(a), 4(b) and 4(d) of the License.
  */
 
-package exporter
+package apm_sdk.exporter
 
-import api.trace.IProcessor
-import api.trace.IExporter
-from std import collection.concurrent.{ArrayBlockingQueue, BlockingQueue}
-from std import sync.{AtomicInt64, AtomicBool, AtomicOptionReference}
-from std import collection.ArrayList
-import sdk.common.util.CommonUtils
-from std import time.{Duration, DurationExtension}
-import api.metric.*
-from std import math.*
-import sdk.common.log.LoggerFactory
-from std import log.LogLevel
-import api.resource.Attributes
+import apm_sdk.api.trace.IProcessor
+import apm_sdk.api.trace.IExporter
+import std.collection.concurrent.{ArrayBlockingQueue, LinkedBlockingQueue}
+import std.sync.{AtomicInt64, AtomicBool, AtomicOptionReference}
+import std.collection.ArrayList
+import apm_sdk.sdk.common.util.CommonUtils
+import std.time.*
+import apm_sdk.api.metric.*
+import apm_sdk.api.trace.*
+import std.math.*
+import apm_sdk.sdk.common.log.LoggerFactory
+import stdx.log.LogLevel
+import apm_sdk.api.resource.Attributes
 
 public class BatchProcessor <: IProcessor {
     private static let logger = LoggerFactory.instance(name: "exporter.FileExporter")
@@ -75,7 +76,8 @@ public class BatchProcessor <: IProcessor {
         return BatchProcessorBuilder(exporter, meterProvider)
     }
 }
-public sealed class Worker <: AbstractWorkerBase {
+
+public class Worker <: AbstractWorkerBase {
     private let droppedAttrs = Attributes.of("processorType", "BatchProcessor").addBool("dropped", true)
     private let exportedAttrs = Attributes.of("processorType", "BatchProcessor").addBool("dropped", false)
     private var processedCounter: ILongCounter
@@ -83,7 +85,7 @@ public sealed class Worker <: AbstractWorkerBase {
     private let scheduleDelayNanos: Int64
     private let exporterTimeoutNanos: Int64
     private let queue: ArrayBlockingQueue<ITracer>
-    private let signal: BlockingQueue<Bool>
+    private let signal: LinkedBlockingQueue<Bool>
     private let needed: AtomicInt64
     private let batch: ArrayList<ITracer>
     private let continueWork: AtomicBool
@@ -104,23 +106,30 @@ public sealed class Worker <: AbstractWorkerBase {
         this.scheduleDelayNanos = scheduleDelayNanos
         this.exporterTimeoutNanos = exporterTimeoutNanos
         this.queue = queue
-        this.signal = BlockingQueue<Bool>(1)
+        this.signal = LinkedBlockingQueue<Bool>(1)
         this.needed = AtomicInt64(Int64.Max)
         this.batch = ArrayList<ITracer>(maxExportBatchSize)
         this.continueWork = AtomicBool(true)
         this.flushRequested = AtomicOptionReference<Worker>()
         this.maxExportBatchSize = maxExportBatchSize
-        super.meter.gaugeBuilder(MetricConst.TRACE_QUEUE_SIZE.key).ofLongs().setDescription(
-            MetricConst.TRACE_QUEUE_SIZE.desc).setUnit(MetricConst.TRACE_QUEUE_SIZE.unit).callback(
-            {
+        super
+            .meter
+            .gaugeBuilder(MetricConst.TRACE_QUEUE_SIZE.key)
+            .ofLongs()
+            .setDescription(MetricConst.TRACE_QUEUE_SIZE.desc)
+            .setUnit(MetricConst.TRACE_QUEUE_SIZE.unit)
+            .callback({
                 measurement => measurement.record(
                     queue.size,
                     Attributes.of("processorType", "BatchProcessor")
                 )
-            }
-        )
-        this.processedCounter = super.meter.counterBuilder(MetricConst.TRACE_PROCESSED_SPANS.key).setUnit(
-            MetricConst.TRACE_PROCESSED_SPANS.unit).setDescription(MetricConst.TRACE_PROCESSED_SPANS.desc).build()
+            })
+        this.processedCounter = super
+            .meter
+            .counterBuilder(MetricConst.TRACE_PROCESSED_SPANS.key)
+            .setUnit(MetricConst.TRACE_PROCESSED_SPANS.unit)
+            .setDescription(MetricConst.TRACE_PROCESSED_SPANS.desc)
+            .build()
     }
     public override func shutdown(): Bool {
         if (let Some(v) <- future) {
@@ -133,24 +142,24 @@ public sealed class Worker <: AbstractWorkerBase {
 
     public override func forceFlush(): Bool {
         if (this.flushRequested.compareAndSwap(None, this)) {
-            this.signal.enqueue(true);
+            this.signal.add(true);
         }
         return true
     }
     public override func addTrace(tracer: ITracer): Bool {
-        if (!this.queue.tryEnqueue(tracer)) {
+        if (!this.queue.tryAdd(tracer)) {
             //上报失败入队次数指标
             logger.warn("trace enqueue fail. size=${this.queue.size}")
             this.processedCounter.add(1, this.droppedAttrs);
         } else if (this.queue.size >= this.needed.load()) {
-            this.signal.enqueue(true)
+            this.signal.add(true)
         }
         return true
     }
     private var future: ?Future<Unit> = None
     public override func run(): Unit {
         let f = spawn {
-             =>
+            =>
             Thread.currentThread.name = "batchProcessor_worker_thread"
             logger.info("trace [BatchProcessor] start.")
             this.nextExportTime = CommonUtils.nano() + this.scheduleDelayNanos
@@ -161,8 +170,8 @@ public sealed class Worker <: AbstractWorkerBase {
                 }
                 let limit = this.maxExportBatchSize - this.batch.size
                 for (x in (0..limit)) {
-                    if (let Some(v) <- this.queue.tryDequeue()) {
-                        this.batch.append(v)
+                    if (let Some(v) <- this.queue.tryRemove()) {
+                        this.batch.add(v)
                         logger.debug("batch append start data size=${batch.size}")
                     }
                 }
@@ -177,7 +186,7 @@ public sealed class Worker <: AbstractWorkerBase {
                         if (pollWaitTime > 0) {
                             this.needed.store(this.maxExportBatchSize - this.batch.size)
                             //线程等待下一次
-                            this.signal.dequeue(pollWaitTime * Duration.nanosecond)
+                            this.signal.remove(pollWaitTime * Duration.nanosecond)
                             this.needed.store(Int64.Max)
                         }
                     } catch (ex: Exception) {
@@ -193,8 +202,8 @@ public sealed class Worker <: AbstractWorkerBase {
     private func flush() {
         var toFlush = this.queue.size
         while (toFlush > 0) {
-            let tracer = queue.dequeue()
-            this.batch.append(tracer)
+            let tracer = queue.remove()
+            this.batch.add(tracer)
             toFlush--
             if (this.batch.size >= this.maxExportBatchSize) {
                 this.exportCurrentBatch()
@@ -219,7 +228,8 @@ public sealed class Worker <: AbstractWorkerBase {
         }
     }
 }
-public sealed class BatchProcessorBuilder {
+
+public class BatchProcessorBuilder {
     private var meterProvider: AbstractMeterProvider
     private var exporter: IExporter
     private var scheduleDelayNanos: Int64 = 5000

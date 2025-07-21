@@ -21,19 +21,22 @@
  * otherwise be required by Sections 4(a), 4(b) and 4(d) of the License.
  */
 
-package sdk.trace
+package apm_sdk.sdk.trace
 
-from std import collection.*
-import sdk.common.util.CommonUtils
-import sdk.common.log.LoggerFactory
-import sdk.trace.span.*
-from serialization import serialization.*
-from encoding import json.*
-from std import sync.*
-import api.trace.{ISpan, IScope, TraceHolder}
-import api.trace.enums.*
-import api.resource.Attributes
-from std import time.{Duration, DurationExtension}
+import std.collection.*
+import apm_sdk.sdk.common.util.CommonUtils
+import apm_sdk.sdk.common.config.CommonConfig
+import apm_sdk.sdk.common.consts.Consts
+import apm_sdk.sdk.common.log.LoggerFactory
+import apm_sdk.sdk.trace.span.*
+import stdx.serialization.serialization.*
+import stdx.encoding.json.*
+import std.sync.*
+import std.convert.*
+import apm_sdk.api.trace.*
+import apm_sdk.api.trace.enums.*
+import apm_sdk.api.resource.Attributes
+import std.time.*
 
 public class Span <: ISpan {
     protected var flowType: FlowType = FlowType.LOCAL
@@ -97,15 +100,16 @@ public class Span <: ISpan {
         if (num <= 0) {
             //首次进来不处理parentId，为默认赋值
             //赋值context的traceparent parent赋值为当前SpanId
-            traceparent.set(2, spanContext.getSpanId())
+
+            traceparent[2] = spanContext.getSpanId()
             context.setTraceparent(traceparent)
         } else {
             if (this.parentSpan.isNone()) {
                 //parentId重置
-                traceparent.set(2, CommonUtils.empty16Id())
+                traceparent[2] = CommonUtils.empty16Id()
             } else {
                 let span = (this.parentSpan.getOrThrow() as ISpan).getOrThrow()
-                traceparent.set(2, span.getSpanContext().getSpanId())
+                traceparent[2] = span.getSpanContext().getSpanId()
                 logger.debug("scope not none , auto set parent ${span.getSpanContext().getSpanId()}.")
             }
             context.setTraceparent(traceparent)
@@ -115,7 +119,7 @@ public class Span <: ISpan {
         scope.fetchIndent(segmentId)
         this.sequence = num + 1
         //统计每个span内务业务逻辑开始执行的时间（判定其是否执行超时）
-        Consts.SPAN_TIMESTAMP.get(segmentId).getOrThrow().put(this.sequence, CommonUtils.timestamp())
+        Consts.SPAN_TIMESTAMP.get(segmentId).getOrThrow().add(this.sequence, CommonUtils.timestamp())
         return scope
     }
 
@@ -176,11 +180,11 @@ public class Span <: ISpan {
         return this
     }
     public override func addEvent(name: String): ISpan {
-        this.events.append(Event(name))
+        this.events.add(Event(name))
         return this
     }
     public override func addEvent(name: String, tags: Attributes): ISpan {
-        this.events.append(Event(name, tags))
+        this.events.add(Event(name, tags))
         return this
     }
     public override func end(): Unit {
@@ -191,7 +195,7 @@ public class Span <: ISpan {
         }
         //组装Span对象，添加至trace中,最大数量300
         if (spans.size <= config.spanLimitProp) {
-            spans.append(this)
+            spans.add(this)
         } else {
             logger.warn("trace ${segmentId} span size is exceed limit ${config.spanLimitProp}.")
         }
@@ -204,7 +208,7 @@ public class Span <: ISpan {
             let time = CommonUtils.timestamp() -
                 Consts.SPAN_TIMESTAMP.get(segmentId).getOrThrow().get(this.sequence).getOrThrow()
             if (time > config.stackTimeoutProp) {
-                stackList.append(Stack.create(now.toMilliseconds(), Exception()))
+                stackList.add(TraceStack.create(now.toMilliseconds(), Exception()))
                 logger.debug("&&&&&&&& this span ${this.spanContext.getSpanId()} processed time=${time}ms &&&&&&&&")
             }
         }
@@ -214,8 +218,7 @@ public class Span <: ISpan {
         }
         if (this.sequence == 1) {
             logger.debug(
-                "clean resource start segmentId=${segmentId}.spanId=${this.spanContext.getSpanId()}.spans=${this.spans.size}"
-            )
+                "clean resource start segmentId=${segmentId}.spanId=${this.spanContext.getSpanId()}.spans=${this.spans.size}")
             this.setFlowType(FlowType.ENTRY)
             Scope.finish(segmentId)
             //span结束清理span对象
@@ -228,14 +231,20 @@ public class Span <: ISpan {
     }
 
     public override func serialize(): DataModel {
-        var dm = DataModelStruct().add(field<String>("spanId", this.spanContext.getLongSpanId())).add(
-            field<String>("parentSpanId", getWgParentId())).add(field<Int32>("indent", this.indent)).add(
-            field<Int32>("sequence", this.sequence)).add(field<Int16>("statusCode", this.statusCode.wg())).add(
-            field<String>("flowType", this.flowType.wg())).add(field<String>("statusMsg", this.statusMsg)).add(
-            field<String>("operationName", this.operation)).add(
-            field<Int64>("startTime", this.startTime.toMilliseconds())).add(
-            field<Int64>("endTime", this.endTime.toMilliseconds())).add(field<Int64>("nextSpanId", -1)).add(
-            field<Int64>("gapTime", 0)).add(field<Int64>("count", 1))
+        var dm = DataModelStruct()
+            .add(field<String>("spanId", this.spanContext.getLongSpanId()))
+            .add(field<String>("parentSpanId", getWgParentId()))
+            .add(field<Int32>("indent", this.indent))
+            .add(field<Int32>("sequence", this.sequence))
+            .add(field<Int16>("statusCode", this.statusCode.wg()))
+            .add(field<String>("flowType", this.flowType.wg()))
+            .add(field<String>("statusMsg", this.statusMsg))
+            .add(field<String>("operationName", this.operation))
+            .add(field<Int64>("startTime", this.startTime.toMilliseconds()))
+            .add(field<Int64>("endTime", this.endTime.toMilliseconds()))
+            .add(field<Int64>("nextSpanId", -1))
+            .add(field<Int64>("gapTime", 0))
+            .add(field<Int64>("count", 1))
         dm.add(field<Int64>("duration", this.endTime.toMilliseconds() - startTime.toMilliseconds()))
         dm.add(field<String>("type", this.compent.spanType()))
         dm.add(field<String>("layer", this.compent.layer().value()))
@@ -290,19 +299,21 @@ public class Span <: ISpan {
             if (x.contains(CommonUtils.getStackTrace(ex).hashCode())) {
                 return this
             } else {
-                x.put(CommonUtils.getStackTrace(ex).hashCode())
+                x.add(CommonUtils.getStackTrace(ex).hashCode())
             }
         } else {
             let set = HashSet<Int64>()
-            set.put(CommonUtils.getStackTrace(ex).hashCode())
+            set.add(CommonUtils.getStackTrace(ex).hashCode())
             Consts.EXCEPTION_CACHE.set(set)
         }
         this.addEvent(
             "exception",
-            Attributes.of(
-                SemanticAttributes.EXCEPTION_MESSAGE.value(),
-                ex.message
-            ).addString(SemanticAttributes.EXCEPTION_STACKTRACE.value(), CommonUtils.getStackTrace(ex))
+            Attributes
+                .of(
+                    SemanticAttributes.EXCEPTION_MESSAGE.value(),
+                    ex.message
+                )
+                .addString(SemanticAttributes.EXCEPTION_STACKTRACE.value(), CommonUtils.getStackTrace(ex))
         )
         this.setStatus(SpanStatus.ERROR, ex.toString())
         return this

@@ -21,10 +21,10 @@
  * otherwise be required by Sections 4(a), 4(b) and 4(d) of the License.
  */
 
-package api.metric
+package apm_sdk.api.metric
 
-from std import collection.{HashMap}
-from std import collection.concurrent.ConcurrentHashMap
+import std.collection.{HashMap}
+import std.collection.concurrent.ConcurrentHashMap
 
 /*
    数据上报接口

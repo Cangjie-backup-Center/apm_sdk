@@ -21,11 +21,13 @@
  * otherwise be required by Sections 4(a), 4(b) and 4(d) of the License.
  */
 
-package sdk.trace
+package apm_sdk.sdk.trace
 
-from std import sync.AtomicOptionReference
-from std import collection.HashSet
-import sdk.common.consts.Consts
+import std.sync.AtomicOptionReference
+import std.collection.HashSet
+import apm_sdk.sdk.common.consts.Consts
+import apm_sdk.api.trace.*
+import apm_sdk.sdk.common.log.LoggerFactory
 
 public class Scope <: IScope {
     private init() {

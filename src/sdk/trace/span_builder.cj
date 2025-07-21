@@ -21,14 +21,19 @@
  * otherwise be required by Sections 4(a), 4(b) and 4(d) of the License.
  */
 
-package sdk.trace
+package apm_sdk.sdk.trace
 
-import api.trace.ISpanBuilder
-from std import format.*
-from std import convert.*
-import api.trace.*
-import api.resource.Attributes
-from std import collection.concurrent.ConcurrentHashMap
+import apm_sdk.api.trace.ISpanBuilder
+import std.convert.*
+import std.collection.*
+import apm_sdk.api.trace.*
+import apm_sdk.api.resource.Attributes
+import std.collection.concurrent.ConcurrentHashMap
+import apm_sdk.api.trace.enums.*
+import apm_sdk.sdk.trace.span.Link
+import apm_sdk.sdk.trace.samplers.ISampler
+import apm_sdk.sdk.common.util.*
+import apm_sdk.sdk.common.log.*
 
 public class SpanBuilder <: ISpanBuilder {
     //外部传入
@@ -72,15 +77,15 @@ public class SpanBuilder <: ISpanBuilder {
         return this
     }
     public override func addLink(context: SpanContext, attributes: Attributes, refType: RefType): ISpanBuilder {
-        this.links.append(Link(context, attributes, refType))
+        this.links.add(Link(context, attributes, refType))
         return this
     }
     public override func addLink(context: SpanContext, attributes: Attributes): ISpanBuilder {
-        this.links.append(Link(context, attributes, RefType.CrossThread))
+        this.links.add(Link(context, attributes, RefType.CrossThread))
         return this
     }
     public override func addLink(context: SpanContext): ISpanBuilder {
-        this.links.append(Link(context, Attributes.of("cross", true), RefType.CrossThread))
+        this.links.add(Link(context, Attributes.of("cross", true), RefType.CrossThread))
         return this
     }
     public override func addAttribute(key: String, value: String): ISpanBuilder {
@@ -133,7 +138,7 @@ public class SpanBuilder <: ISpanBuilder {
             let context: Context = Context(this.traceparent, this.tracestate, None)
             //按照trace请求路径对采样器分组
             if (operatorGroup.size <= 2048) {
-                operatorGroup.putIfAbsent(operation, sampler.new())
+                operatorGroup.addIfAbsent(operation, sampler.new())
             }
             Context.set(context)
             Scope.SAMPLER_FLAG.set(true)

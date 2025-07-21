@@ -21,10 +21,19 @@
  * otherwise be required by Sections 4(a), 4(b) and 4(d) of the License.
  */
 
-package exporter
+package apm_sdk.exporter
 
-from std import collection.concurrent.ConcurrentHashMap
-from std import regex.*
+import std.collection.concurrent.ConcurrentHashMap
+import std.regex.*
+import apm_sdk.api.resource.IResource
+import apm_sdk.api.trace.*
+import apm_sdk.sdk.common.log.*
+import apm_sdk.sdk.common.consts.Consts
+import std.collection.*
+import stdx.encoding.json.*
+import apm_sdk.api.metric.*
+import stdx.encoding.json.*
+import stdx.serialization.serialization.*
 
 public abstract class BaseExporter {
     protected let resource: IResource
@@ -43,7 +52,7 @@ public abstract class BaseExporter {
     protected mut prop connectorHost: String {
         get() {
             let regex = Regex("^http[s]?://.*")
-            if (regex.matches(connectorHostValue).isNone()) {
+            if (!regex.matches(connectorHostValue)) {
                 throw UnsupportedException("connector host [${connectorHostValue}] not valid.")
             }
             return connectorHostValue

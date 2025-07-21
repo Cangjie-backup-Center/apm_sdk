@@ -1,4 +1,7 @@
-package api.resource
+package apm_sdk.api.resource
+
+import stdx.serialization.serialization.*
+import stdx.encoding.json.*
 
 public class InstrumentationScopeInfo <: Serializable<InstrumentationScopeInfo> {
     private let name: String

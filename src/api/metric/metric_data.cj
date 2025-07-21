@@ -21,22 +21,21 @@
  * otherwise be required by Sections 4(a), 4(b) and 4(d) of the License.
  */
 
-package api.metric
+package apm_sdk.api.metric
 
-from serialization import serialization.*
-from encoding import json.*
-import sdk.common.log.ApmLogger
-from std import log.LogLevel
-from std import format.*
-from std import math.*
-from std import collection.ArrayList
-import api.resource.*
-from std import time.{Duration, DurationExtension}
-import sdk.common.util.CommonUtils
-import sdk.resource.*
-import sdk.common.consts.Consts
-from std import collection.ArrayList
-import api.metric.enums.*
+import stdx.serialization.serialization.*
+import stdx.encoding.json.*
+import apm_sdk.sdk.common.log.ApmLogger
+import stdx.log.LogLevel
+import std.convert.*
+import std.math.*
+import std.collection.ArrayList
+import apm_sdk.api.resource.*
+import std.time.*
+import apm_sdk.sdk.common.util.CommonUtils
+import apm_sdk.sdk.resource.*
+import apm_sdk.sdk.common.consts.Consts
+import apm_sdk.api.metric.enums.*
 
 public class Data <: Serializable<Data> {
     protected let points: Object
@@ -89,6 +88,7 @@ public class Data <: Serializable<Data> {
         return Option<Data>.None.getOrThrow()
     }
 }
+
 public abstract class PointData {
     protected var startEpochNanos: Int64
     protected var epochNanos: Int64
@@ -99,6 +99,7 @@ public abstract class PointData {
         this.attributes = attributes
     }
 }
+
 public open class CounterPointData<T> <: PointData & Serializable<CounterPointData<T>> {
     protected let value: T
     public init(startEpochNanos: Int64, epochNanos: Int64, attributes: Attributes, value: T) {
@@ -106,7 +107,7 @@ public open class CounterPointData<T> <: PointData & Serializable<CounterPointDa
         this.value = value
     }
     public override func serialize(): DataModel {
-        return MetricContext<T>.getInstance().counterPointData(this)
+        return MetricContext.getInstance().counterPointData<T>(this)
     }
     public static func deserialize(dm: DataModel): CounterPointData<T> {
         let dms = match (dm) {
@@ -121,6 +122,7 @@ public open class CounterPointData<T> <: PointData & Serializable<CounterPointDa
         return this.serialize().toJson()
     }
 }
+
 public class HistogramPointData <: PointData & Serializable<HistogramPointData> {
     protected var sum: Float64
     protected var minValue: Float64
@@ -150,7 +152,7 @@ public class HistogramPointData <: PointData & Serializable<HistogramPointData> 
         this.counts = counts
     }
     public override func serialize(): DataModel {
-        return MetricContext<HistogramPointData>.getInstance().histogramPointData(this)
+        return MetricContext.getInstance().histogramPointData(this)
     }
     public static func deserialize(dm: DataModel): HistogramPointData {
         let dms = match (dm) {
@@ -193,7 +195,7 @@ public abstract class MetricData <: Serializable<MetricData> {
     //采集指标数据
     protected open func collect(): Data
     public override func serialize(): DataModel {
-        return MetricContext<MetricData>.getInstance().metricData(this)
+        return MetricContext.getInstance().metricData(this)
     }
     public static func deserialize(dm: DataModel): MetricData {
         let dms = match (dm) {

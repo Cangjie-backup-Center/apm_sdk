@@ -21,10 +21,10 @@
  * otherwise be required by Sections 4(a), 4(b) and 4(d) of the License.
  */
 
-package sdk.common.config
+package apm_sdk.sdk.common.config
 
-from std import collection.*
-from std import sync.AtomicOptionReference
+import std.collection.*
+import std.sync.AtomicOptionReference
 
 public class CommonConfig <: ToString {
     private static let INSTANCE = AtomicOptionReference<CommonConfig>()
@@ -135,7 +135,8 @@ public class CommonConfig <: ToString {
         return TraceConfigBuilder()
     }
 }
-public sealed class TraceConfigBuilder {
+
+public class TraceConfigBuilder {
     let config: CommonConfig
     public init() {
         config = CommonConfig.getInstance()

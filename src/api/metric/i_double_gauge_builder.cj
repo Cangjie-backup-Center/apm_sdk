@@ -21,7 +21,7 @@
  * otherwise be required by Sections 4(a), 4(b) and 4(d) of the License.
  */
 
-package api.metric
+package apm_sdk.api.metric
 
 public interface IDoubleGaugeBuilder {
     func setDescription(desc: String): IDoubleGaugeBuilder

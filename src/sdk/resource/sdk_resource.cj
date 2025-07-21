@@ -21,14 +21,14 @@
  * otherwise be required by Sections 4(a), 4(b) and 4(d) of the License.
  */
 
-package sdk.resource
+package apm_sdk.sdk.resource
 
-import api.resource.enums.ResourceAttributes
-import api.resource.IResource
-from serialization import serialization.*
-from encoding import json.*
-import api.resource.enums.*
-import api.resource.Attributes
+import apm_sdk.api.resource.enums.ResourceAttributes
+import apm_sdk.api.resource.IResource
+import stdx.serialization.serialization.*
+import stdx.encoding.json.*
+import apm_sdk.api.resource.enums.*
+import apm_sdk.api.resource.Attributes
 
 public class SdkResource <: IResource {
     private let schemaUrl: String

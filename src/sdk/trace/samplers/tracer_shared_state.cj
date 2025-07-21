@@ -20,11 +20,11 @@
  * you may redistribute such product without providing attribution as would
  * otherwise be required by Sections 4(a), 4(b) and 4(d) of the License.
  */
-package sdk.trace.samplers
+package apm_sdk.sdk.trace.samplers
 
-import api.resource.{IResource, InstrumentationScopeInfo}
-import api.trace.IProcessor
-from std import collection.ArrayList
+import apm_sdk.api.resource.{IResource, InstrumentationScopeInfo}
+import apm_sdk.api.trace.IProcessor
+import std.collection.ArrayList
 
 public class TracerSharedState {
     //采样器

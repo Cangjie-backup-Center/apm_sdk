@@ -21,14 +21,19 @@
  * otherwise be required by Sections 4(a), 4(b) and 4(d) of the License.
  */
 
-package sdk.trace
+package apm_sdk.sdk.trace
 
-import sdk.common.consts.Consts
-import sdk.common.util.CommonUtils
-import api.trace.*
-from std import sync.{AtomicOptionReference}
-import api.trace.ITextMapPropagator
-import api.trace.ISpan
+import apm_sdk.sdk.common.consts.Consts
+import apm_sdk.sdk.common.util.CommonUtils
+import apm_sdk.api.trace.*
+import apm_sdk.api.trace.enums.*
+import std.sync.{AtomicOptionReference}
+import apm_sdk.api.trace.ITextMapPropagator
+import apm_sdk.api.trace.ISpan
+import apm_sdk.sdk.common.log.*
+import std.collection.HashMap
+import apm_sdk.api.resource.enums.ResourceAttributes
+
 
 public class W3CTraceContextPropagator <: ITextMapPropagator<Object> {
     private static let logger = LoggerFactory.instance(name: "sdk.trace.W3CTraceContextPropagator")
@@ -44,7 +49,7 @@ public class W3CTraceContextPropagator <: ITextMapPropagator<Object> {
         }
         throw NoneValueException("get instance error.")
     }
-    private static let FIELDS = Array<String>([Consts.TRACE_PARENT, Consts.TRACE_STATE])
+    private static let FIELDS = [Consts.TRACE_PARENT, Consts.TRACE_STATE]
     public override func fields(): Array<String> {
         FIELDS
     }
@@ -58,11 +63,11 @@ public class W3CTraceContextPropagator <: ITextMapPropagator<Object> {
             let resource = Consts.getResource()
             if (let Some(v) <- context.getPropagatedSpan()) {
                 logger.warn("cross process end refresh segmentId= ${v.getSpanContext().getSegmentId()}.")
-                tracestates.put("parentTraceSegmentId", v.getSpanContext().getSegmentId())
+                tracestates.add("parentTraceSegmentId", v.getSpanContext().getSegmentId())
             }
-            tracestates.put("networkAddressUsedAtPeer", CommonUtils.systemIp())
-            tracestates.put("parentService", resource.getAttribute(ResourceAttributes.SERVICE))
-            tracestates.put("parentServiceInstance", resource.getAttribute(ResourceAttributes.SERVICE_INSTANCE))
+            tracestates.add("networkAddressUsedAtPeer", CommonUtils.systemIp())
+            tracestates.add("parentService", resource.getAttribute(ResourceAttributes.SERVICE))
+            tracestates.add("parentServiceInstance", resource.getAttribute(ResourceAttributes.SERVICE_INSTANCE))
             logger.info("inject tracestates ${tracestates}.")
             setter(carrier, Consts.TRACE_STATE, CommonUtils.join(tracestates))
         }
@@ -81,10 +86,10 @@ public class W3CTraceContextPropagator <: ITextMapPropagator<Object> {
             let array = x.split(",")
             for (x in array) {
                 let split = x.split("=")
-                tracestateMap.put(split[0], split[1])
+                tracestateMap.add(split[0], split[1])
             }
         }
-        tracestateMap.put("refType", RefType.CrossProcess.name())
+        tracestateMap.add("refType", RefType.CrossProcess.name())
         logger.info("extract tracestate ${tracestateMap}.")
         let spanContext = SpanContext(traceparentArray[1], traceparentArray[2], traceparentArray, tracestateMap)
         spanContext.setRemote(true)

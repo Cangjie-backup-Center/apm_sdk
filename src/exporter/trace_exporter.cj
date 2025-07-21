@@ -21,16 +21,19 @@
  * otherwise be required by Sections 4(a), 4(b) and 4(d) of the License.
  */
 
-package exporter
+package apm_sdk.exporter
 
-from std import collection.HashMap
-import api.trace.{IExporter, ITracer}
-import sdk.common.util.HttpClient
-from encoding import json.*
-import sdk.common.util.*
-from std import sync.sleep
-from std import time.{Duration, DurationExtension}
-
+import std.collection.HashMap
+import apm_sdk.api.trace.{IExporter, ITracer}
+import apm_sdk.sdk.common.util.HttpClient
+import stdx.encoding.json.*
+import apm_sdk.sdk.common.util.*
+import std.sync.*
+import std.time.*
+import apm_sdk.sdk.common.log.*
+import apm_sdk.sdk.common.consts.Consts
+import apm_sdk.api.resource.IResource
+import std.collection.*
 /*
    trace数据上报
  */
@@ -71,7 +74,8 @@ public class TraceExporter <: BaseExporter & IExporter {
                     body: body.toString()
                 )
                 wgExporterOption = wgExporter
-                logger.info("########wg exportor trace ${response.get("status").getOrThrow().asString().getValue()}########")
+                logger.info(
+                    "########wg exportor trace ${response.get("status").getOrThrow().asString().getValue()}########")
             }
             return true
         } catch (e: Exception) {
@@ -102,6 +106,7 @@ public class TraceExporter <: BaseExporter & IExporter {
         return TraceExporterBuilder(resource)
     }
 }
+
 public class TraceExporterBuilder {
     let exporter: TraceExporter
     public init(resource: IResource) {

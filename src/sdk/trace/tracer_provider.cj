@@ -21,17 +21,20 @@
  * otherwise be required by Sections 4(a), 4(b) and 4(d) of the License.
  */
 
-package sdk.trace
+package apm_sdk.sdk.trace
 
-from std import convert.*
-from std import collection.concurrent.BlockingQueue
-import sdk.common.config.CommonConfig
-import sdk.trace.samplers.*
-import api.resource.*
-import api.trace.ITracerProvider
-import api.trace.*
-import exporter.SimpleProcessor
-import sdk.resource.SdkResource
+import std.convert.*
+import std.collection.concurrent.BlockingQueue
+import apm_sdk.sdk.common.config.CommonConfig
+import apm_sdk.sdk.trace.samplers.*
+import apm_sdk.api.resource.*
+import apm_sdk.api.trace.ITracerProvider
+import apm_sdk.api.trace.*
+import apm_sdk.api.trace.enums.*
+import apm_sdk.exporter.SimpleProcessor
+import apm_sdk.sdk.resource.SdkResource
+import apm_sdk.sdk.common.log.LoggerFactory
+import std.collection.*
 
 public class TracerProvider <: ITracerProvider {
     private var config: CommonConfig
@@ -48,7 +51,7 @@ public class TracerProvider <: ITracerProvider {
     public override func get(span: ISpan): ITracerBuilder {
         let spanContext = span.getSpanContext()
         let traceparent = spanContext.getTraceparent()
-        traceparent.set(2, spanContext.getSpanId())
+        traceparent[2] = spanContext.getSpanId()
         //跨线程传递父Span赋值
         let context: Context = Context(traceparent, spanContext.getTracestate(), span)
         context.setTraceparent(traceparent)
@@ -61,7 +64,7 @@ public class TracerProvider <: ITracerProvider {
     public override func shutdown() {
         for (p in this.sharedState.getProcessors()) {
             p.shutdown()
-            logger.info("processor [${ p.toString()}] shutdown success.")
+            logger.info("processor [${p.toString()}] shutdown success.")
         }
     }
     /*
@@ -69,7 +72,7 @@ public class TracerProvider <: ITracerProvider {
      */
     public override func forceFlush() {
         for (p in this.sharedState.getProcessors()) {
-            logger.info("processor [${ p.toString()}] is force flush.")
+            logger.info("processor [${p.toString()}] is force flush.")
             p.forceFlush()
         }
     }
@@ -104,17 +107,17 @@ public class TraceBuilder <: ITracerBuilder {
             let traceparent: Array<String> = x.getTraceparent();
             let tracestate = x.getTracestate().clone()
             if (tracestate.get("refType").isNone()) {
-                tracestate.put("refType", RefType.CrossThread.name())
+                tracestate.add("refType", RefType.CrossThread.name())
             }
             if (let Some(v) <- x.getPropagatedSpan()) {
                 if (v is Span) {
                     logger.info("coross thread refresh segmentId=${v.getSpanContext().getSegmentId()}")
-                    tracestate.put("parentTraceSegmentId", v.getSpanContext().getSegmentId())
+                    tracestate.add("parentTraceSegmentId", v.getSpanContext().getSegmentId())
                 }
             }
             let split = traceparent.get(2).getOrThrow()
             if (let Some(start) <- split.indexOf("_")) {
-                tracestate.put("parentSpanId", split[start + 1..split.size])
+                tracestate.add("parentSpanId", split[start + 1..split.size])
             }
             return Tracer(
                 traceparent.get(0).getOrThrow(),
@@ -131,12 +134,12 @@ public class TraceBuilder <: ITracerBuilder {
     }
 }
 
-public sealed class TracerProviderBuilder {
+public class TracerProviderBuilder {
     private var sampler: ISampler = GloabalRatioBasedSampler.create(0.1)
     private var config = CommonConfig.getInstance()
     private var processors = ArrayList<IProcessor>()
     public func addProcessor(processor: IProcessor) {
-        this.processors.append(processor)
+        this.processors.add(processor)
         return this;
     }
     public func setConfig(config: CommonConfig) {

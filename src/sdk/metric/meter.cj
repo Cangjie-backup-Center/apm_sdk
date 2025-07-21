@@ -21,17 +21,19 @@
  * otherwise be required by Sections 4(a), 4(b) and 4(d) of the License.
  */
 
-package sdk.metric
+package apm_sdk.sdk.metric
 
-import api.metric.*
-from std import collection.{HashMap, ArrayList}
-from std import sync.{AtomicInt64}
-import sdk.common.log.ApmLogger
-from std import log.LogLevel
-from std import sync.*
-from std import math.*
-import api.resource.Attributes
-import sdk.metric.aggregator.*
+import apm_sdk.api.metric.*
+import apm_sdk.api.metric.enums.*
+import std.collection.{HashMap, ArrayList}
+import std.sync.{AtomicInt64}
+import apm_sdk.sdk.common.log.ApmLogger
+import stdx.log.LogLevel
+import std.sync.*
+import std.math.*
+import apm_sdk.api.resource.Attributes
+import apm_sdk.sdk.metric.aggregator.*
+import apm_sdk.api.metric.state.MeterProviderSharedState
 
 public class Meter <: IMeter {
     public init(sharedState: MeterProviderSharedState) {

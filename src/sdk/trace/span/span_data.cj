@@ -21,14 +21,16 @@
  * otherwise be required by Sections 4(a), 4(b) and 4(d) of the License.
  */
 
-package sdk.trace.span
+package apm_sdk.sdk.trace.span
 
-import api.trace.{SpanContext, ISpanData}
-import api.trace.enums.*
-from serialization import serialization.*
-from encoding import json.*
-import api.resource.Attributes
-from std import time.{Duration}
+import apm_sdk.api.trace.{SpanContext, ISpanData}
+import apm_sdk.api.trace.enums.*
+import stdx.serialization.serialization.*
+import stdx.encoding.json.*
+import apm_sdk.api.resource.Attributes
+import std.time.*
+import std.collection.*
+import apm_sdk.sdk.common.util.*
 
 public class SpanData <: ISpanData & Serializable<SpanData> {
     private let name: String
@@ -71,11 +73,16 @@ public class SpanData <: ISpanData & Serializable<SpanData> {
         this.flowType = flowType
     }
     public override func serialize(): DataModel {
-        let dm = DataModelStruct().add(field<String>("name", this.name)).add(field<String>("kind", this.kind.value())).
-            add(field<String>("traceId", this.context.getTraceId())).add(
-            field<String>("spanId", this.context.getLongSpanId())).add(field<String>("parentSpanId", this.parentId[0])).
-            add(field<String>("startTimeUnixNano", this.startTime)).add(field<String>("endTimeUnixNano", this.endTime)).
-            toJson().asObject()
+        let dm = DataModelStruct()
+            .add(field<String>("name", this.name))
+            .add(field<String>("kind", this.kind.value()))
+            .add(field<String>("traceId", this.context.getTraceId()))
+            .add(field<String>("spanId", this.context.getLongSpanId()))
+            .add(field<String>("parentSpanId", this.parentId[0]))
+            .add(field<String>("startTimeUnixNano", this.startTime))
+            .add(field<String>("endTimeUnixNano", this.endTime))
+            .toJson()
+            .asObject()
         let status = JsonObject()
         status.put("message", JsonString(this.statusMsg))
         status.put("code", JsonString(this.statusCode.value()))

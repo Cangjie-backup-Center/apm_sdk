@@ -21,16 +21,21 @@
  * otherwise be required by Sections 4(a), 4(b) and 4(d) of the License.
  */
 
-package sdk.trace
+package apm_sdk.sdk.trace
 
-from std import sort.*
-from std import collection.*
-import sdk.common.util.*
-from serialization import serialization.*
-from encoding import json.*
-import api.trace.{ITracer, Stack}
-import api.trace.ISpanBuilder
-import api.resource.enums.ResourceAttributes
+import std.sort.*
+import std.collection.*
+import std.sync.*
+import apm_sdk.sdk.common.util.*
+import stdx.serialization.serialization.*
+import stdx.encoding.json.*
+import apm_sdk.api.trace.*
+import apm_sdk.api.trace.enums.*
+import apm_sdk.api.resource.enums.ResourceAttributes
+import apm_sdk.sdk.trace.samplers.*
+import apm_sdk.sdk.common.log.LoggerFactory
+import apm_sdk.sdk.common.consts.Consts
+import apm_sdk.api.resource.InstrumentationScopeInfo
 
 public class Tracer <: ITracer & Serializable<ITracer> {
     private let id: String
@@ -46,8 +51,8 @@ public class Tracer <: ITracer & Serializable<ITracer> {
             "APM"
         }
     }
-    private let stackList = ArrayList<Stack>()
-    public prop stackListProp: ArrayList<Stack> {
+    private let stackList = ArrayList<TraceStack>()
+    public prop stackListProp: ArrayList<TraceStack> {
         get() {
             return stackList
         }
@@ -93,17 +98,17 @@ public class Tracer <: ITracer & Serializable<ITracer> {
         this.instrumentationScopeInfo = sharedState.getInstrumentationScopeInfo()
         TraceHolder.set(this)
         //初始化Scope对象
-        Consts.INDENT.putIfAbsent(segmentId, AtomicInt32(0))
-        Consts.SEQUENCE.putIfAbsent(segmentId, AtomicInt32(0))
-        Consts.SPAN_TIMESTAMP.put(segmentId, HashMap<Int32, Int64>())
+        Consts.INDENT.addIfAbsent(segmentId, AtomicInt32(0))
+        Consts.SEQUENCE.addIfAbsent(segmentId, AtomicInt32(0))
+        Consts.SPAN_TIMESTAMP.add(segmentId, HashMap<Int32, Int64>())
         CommonUtils.SPAN_INCETMENT.set(AtomicInt64(0))
         if (tracestate.isEmpty()) {
             let resource = Consts.getResource()
-            tracestate.put("traceId", this.id)
-            tracestate.put("parentTraceSegmentId", this.segmentId)
-            tracestate.put("networkAddressUsedAtPeer", CommonUtils.systemIp())
-            tracestate.put("parentService", resource.getAttribute(ResourceAttributes.SERVICE))
-            tracestate.put("parentServiceInstance", resource.getAttribute(ResourceAttributes.SERVICE_INSTANCE))
+            tracestate.add("traceId", this.id)
+            tracestate.add("parentTraceSegmentId", this.segmentId)
+            tracestate.add("networkAddressUsedAtPeer", CommonUtils.systemIp())
+            tracestate.add("parentService", resource.getAttribute(ResourceAttributes.SERVICE))
+            tracestate.add("parentServiceInstance", resource.getAttribute(ResourceAttributes.SERVICE_INSTANCE))
         }
         //scope--attributes内新增扩展字段
         this.instrumentationScopeInfo.getAttributes().addString("segmentId", this.segmentId).addAll(tracestate)
@@ -123,8 +128,9 @@ public class Tracer <: ITracer & Serializable<ITracer> {
                 break;
             }
         }
-        this.spans.sortBy(
-            {
+        sort(
+            spans,
+            by: {
                 rht, lht =>
                 if ((rht as Span).getOrThrow().sequence < (lht as Span).getOrThrow().sequence) {
                     return Ordering.LT
@@ -136,15 +142,22 @@ public class Tracer <: ITracer & Serializable<ITracer> {
             },
             stable: true
         )
-        let dm = DataModelStruct().add(field<String>("traceId", this.id)).add(field<String>("traceKind", this.traceKind)
-        ).add(field<String>("traceProvider", Compent.TRACE_PROVIDER)).add(
-            field<Int64>("acceptTime", CommonUtils.timestamp())).add(field<String>("segmentId", this.segmentId)).add(
-            field<String>("threadId", this.threadId)).add(field<String>("processId", this.processId)).add(
-            field<ArrayList<ISpan>>("spans", this.spans)).add(field<Instance>("localInstance", this.localInstance)).add(
-            field<Bool>("segmentFinished", true)).add(field<Bool>("segmentSuccess", true)).add(
-            field<Bool>("traceEntrance", traceEntrance)).add(field<Bool>("segmentTimeout", !stackList.isEmpty()))
+        let dm = DataModelStruct()
+            .add(field<String>("traceId", this.id))
+            .add(field<String>("traceKind", this.traceKind))
+            .add(field<String>("traceProvider", Compent.TRACE_PROVIDER))
+            .add(field<Int64>("acceptTime", CommonUtils.timestamp()))
+            .add(field<String>("segmentId", this.segmentId))
+            .add(field<String>("threadId", this.threadId))
+            .add(field<String>("processId", this.processId))
+            .add(field<ArrayList<ISpan>>("spans", this.spans))
+            .add(field<Instance>("localInstance", this.localInstance))
+            .add(field<Bool>("segmentFinished", true))
+            .add(field<Bool>("segmentSuccess", true))
+            .add(field<Bool>("traceEntrance", traceEntrance))
+            .add(field<Bool>("segmentTimeout", !stackList.isEmpty()))
         if (!this.stackList.isEmpty()) {
-            dm.add(field<ArrayList<Stack>>("stackList", this.stackList))
+            dm.add(field<ArrayList<TraceStack>>("stackList", this.stackList))
         }
         return dm;
     }

@@ -21,15 +21,15 @@
  * otherwise be required by Sections 4(a), 4(b) and 4(d) of the License.
  */
 
-package sdk.common.consts
+package apm_sdk.sdk.common.consts
 
-from std import sync.AtomicInt32
-from std import collection.concurrent.ConcurrentHashMap
-from std import collection.{HashSet, HashMap}
-import api.resource.Attributes
-import sdk.resource.SdkResource
-import api.resource.IResource
-import api.resource.enums.ResourceAttributes
+import std.sync.AtomicInt32
+import std.collection.concurrent.ConcurrentHashMap
+import std.collection.{HashSet, HashMap}
+import apm_sdk.api.resource.Attributes
+import apm_sdk.sdk.resource.SdkResource
+import apm_sdk.api.resource.IResource
+import apm_sdk.api.resource.enums.ResourceAttributes
 
 public class Consts {
     public static let WAS_TYPE: String = "wasType"

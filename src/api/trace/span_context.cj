@@ -21,11 +21,12 @@
  * otherwise be required by Sections 4(a), 4(b) and 4(d) of the License.
  */
 
-package api.trace
+package apm_sdk.api.trace
 
-from serialization import serialization.*
-from encoding import json.*
-from std import convert.*
+import stdx.serialization.serialization.*
+import stdx.encoding.json.*
+import std.convert.*
+import std.collection.HashMap
 
 public class SpanContext <: Serializable<SpanContext> & ToString {
     private let traceId: String

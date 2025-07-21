@@ -21,11 +21,12 @@
  * otherwise be required by Sections 4(a), 4(b) and 4(d) of the License.
  */
 
-package api.resource
+package apm_sdk.api.resource
 
-from serialization import serialization.*
-from encoding import json.*
-import sdk.common.log.LoggerFactory
+import stdx.serialization.serialization.*
+import stdx.encoding.json.*
+import std.collection.HashMap
+import apm_sdk.sdk.common.log.LoggerFactory
 
 public class Attributes <: Serializable<Attributes> & Hashable & Equatable<Attributes> & ToString {
     public static let logger = LoggerFactory.instance(name: "api.resource.Attributes")

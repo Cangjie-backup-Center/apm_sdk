@@ -21,12 +21,12 @@
  * otherwise be required by Sections 4(a), 4(b) and 4(d) of the License.
  */
 
-package api
+package apm_sdk.api
 
-import api.trace.{ITracerProvider, ITracerBuilder, ISpan, IContextPropagators}
-import api.metric.{AbstractMeterProvider, IMeter}
+import apm_sdk.api.trace.{ITracerProvider, ITracerBuilder, ISpan, IContextPropagators}
+import apm_sdk.api.metric.{AbstractMeterProvider, IMeter}
 
-public abstract open class AbstractOpenTelemetry {
+public abstract class AbstractOpenTelemetry {
     //指标
     public mut prop meterProvider: AbstractMeterProvider
     //链路

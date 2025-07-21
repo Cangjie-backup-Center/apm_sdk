@@ -21,9 +21,10 @@
  * otherwise be required by Sections 4(a), 4(b) and 4(d) of the License.
  */
 
-package api.metric
+package apm_sdk.api.metric
 
-from std import collection.concurrent.ConcurrentHashMap
+import std.collection.concurrent.ConcurrentHashMap
+import apm_sdk.sdk.common.log.ApmLogger
 
 public abstract class AbstractMetricReader {
     private static let logger = ApmLogger("api.metric.AbstractMetricReader")
@@ -32,7 +33,7 @@ public abstract class AbstractMetricReader {
         if (!MERTRICS.get(k).isNone()) {
             logger.error("metric name [${k}] is repeat,ignore duplicate data.")
         }
-        MERTRICS.putIfAbsent(k, v)
+        MERTRICS.addIfAbsent(k, v)
     }
     public func process(): Bool
     public func shutdown(): Bool

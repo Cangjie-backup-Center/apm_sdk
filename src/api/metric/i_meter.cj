@@ -21,12 +21,13 @@
  * otherwise be required by Sections 4(a), 4(b) and 4(d) of the License.
  */
 
-package api.metric
+package apm_sdk.api.metric
 
-import api.metric.state.MeterProviderSharedState
-from std import regex.*
+import apm_sdk.api.metric.state.MeterProviderSharedState
+import std.regex.*
 
 public var sharedStateGlobal: ?MeterProviderSharedState = None
+
 public interface IMeter {
     func counterBuilder(name: String): ILongCounterBuilder
 
@@ -38,6 +39,6 @@ public interface IMeter {
 
     func matches(value: String): Bool {
         let regex = Regex("([A-Za-z]){1}([A-Za-z0-9\\_\\-\\.]){0,62}")
-        return regex.matches(value).isNone()
+        return !regex.matches(value)
     }
 }

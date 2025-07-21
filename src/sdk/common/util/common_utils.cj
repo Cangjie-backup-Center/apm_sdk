@@ -21,21 +21,21 @@
  * otherwise be required by Sections 4(a), 4(b) and 4(d) of the License.
  */
 
-package sdk.common.util
+package apm_sdk.sdk.common.util
 
-from std import sync.*
-from std import convert.*
-from std import collection.*
-from encoding import hex.toHexString
-from std import time.*
-from std import os.posix.getpid
-from std import log.LogLevel
-from std import os.getEnv
-from crypto import crypto.SecureRandom
-from std import fs.*
-from std import io.{OutputStream, StringWriter}
-from std import collection.concurrent.ConcurrentHashMap
-import sdk.common.exception.CauseEmbedded
+import std.sync.*
+import std.convert.*
+import std.collection.*
+import stdx.encoding.hex.toHexString
+import std.time.*
+import stdx.encoding.json.*
+import stdx.log.LogLevel
+import std.env.*
+import stdx.crypto.crypto.SecureRandom
+import std.fs.*
+import std.io.{OutputStream, StringWriter}
+import std.collection.concurrent.ConcurrentHashMap
+import apm_sdk.sdk.common.exception.CauseEmbedded
 
 public open class CommonUtils {
     public static let FIELD_SEPARATOR = ' '
@@ -70,7 +70,7 @@ public open class CommonUtils {
         let ips: Array<String> = IP_ADDRESS.split(".")
         let byteIp: ArrayList<Byte> = ArrayList<Byte>()
         for (ip in ips) {
-            byteIp.append(UInt8.parse(ip))
+            byteIp.add(UInt8.parse(ip))
         }
         //ip16进制值,8位
         builder.append(toHexString(byteIp.toArray()));
@@ -131,7 +131,7 @@ public open class CommonUtils {
        进程ID
      */
     public static func processId(): String {
-        return getpid().toString();
+        return getProcessId().toString();
     }
     /* 
        下一个自增编号
@@ -145,22 +145,26 @@ public open class CommonUtils {
      */
     public static func nano(duration: Duration): String {
         var format = "yyyy-MM-dd HH:mm:ss.SSS"
-        return DateTime.fromUnixTimeStamp(duration).inTimeZone(TimeZone.Local).toString(format)
+        return DateTime.fromUnixTimeStamp(duration).inTimeZone(TimeZone.Local).format(format)
     }
     /* 
        纳秒时间字符串
      */
     public static func nanoString(duration: Duration): String {
         var format = "yyyy-MM-dd HH:mm:ss.SSS"
-        return DateTime.fromUnixTimeStamp(duration).inTimeZone(TimeZone.Local).toUnixTimeStamp().toNanoseconds().
-            toString()
+        return DateTime
+            .fromUnixTimeStamp(duration)
+            .inTimeZone(TimeZone.Local)
+            .toUnixTimeStamp()
+            .toNanoseconds()
+            .toString()
     }
     /* 
        当前时间字符串
      */
     public static func date(format: String): String {
         let duration = DateTime.now().toUnixTimeStamp()
-        return DateTime.fromUnixTimeStamp(duration).inTimeZone(TimeZone.Local).toString(format)
+        return DateTime.fromUnixTimeStamp(duration).inTimeZone(TimeZone.Local).format(format)
     }
     /* 
        当前时间戳
@@ -239,7 +243,7 @@ public open class CommonUtils {
         return max
     }
     public static func systemIp() {
-        if (let Some(v) <- getEnv(ADDRESS_ENV)) {
+        if (let Some(v) <- getVariable(ADDRESS_ENV)) {
             return v
         }
         let builder: StringBuilder = StringBuilder(4)
@@ -283,7 +287,7 @@ public open class CommonUtils {
             builder.append(")")
             builder.append(LINE_SEPARATOR)
         }
-        if (let Some(causeEmbbed) <- exception as CauseEmbedded) {
+        if (let Some(causeEmbbed) <- (exception as CauseEmbedded)) {
             if (let Some(innerCause) <- causeEmbbed.getCause()) {
                 if (refEq(innerCause, exception)) {
                     return builder.toString()
@@ -319,12 +323,11 @@ public open class CommonUtils {
                 builder.append(indent)
                 builder.append(
                     "at " + trace.declaringClass + "." + trace.methodName + "(" + trace.fileName + ":" +
-                        "${trace.lineNumber}" + ")"
-                )
+                        "${trace.lineNumber}" + ")")
                 builder.append(LINE_SEPARATOR)
             }
 
-            if (let Some(causeEmbbed) <- cause as CauseEmbedded) {
+            if (let Some(causeEmbbed) <- (cause as CauseEmbedded)) {
                 if (let Some(innerCause) <- causeEmbbed.getCause()) {
                     if (refEq(innerCause, cause)) {
                         return
@@ -356,7 +359,7 @@ public open class CommonUtils {
                 builder.append(separator)
             }
         }
-        if (let Some(causeEmbbed) <- exception as CauseEmbedded) {
+        if (let Some(causeEmbbed) <- (exception as CauseEmbedded)) {
             if (let Some(innerCause) <- causeEmbbed.getCause()) {
                 if (refEq(innerCause, exception)) {
                     return builder.toString()
@@ -386,14 +389,13 @@ public open class CommonUtils {
                 num++
                 builder.append(
                     "at " + trace.declaringClass + "." + trace.methodName + "(" + trace.fileName + ":" +
-                        "${trace.lineNumber}" + ")"
-                )
+                        "${trace.lineNumber}" + ")")
                 if (num < traces.size) {
                     builder.append(separator)
                 }
             }
 
-            if (let Some(causeEmbbed) <- cause as CauseEmbedded) {
+            if (let Some(causeEmbbed) <- (cause as CauseEmbedded)) {
                 if (let Some(innerCause) <- causeEmbbed.getCause()) {
                     if (refEq(innerCause, cause)) {
                         return

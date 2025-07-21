@@ -21,11 +21,10 @@
  * otherwise be required by Sections 4(a), 4(b) and 4(d) of the License.
  */
 
-package api.metric
+package apm_sdk.api.metric
 
-from std import format.*
-from std import convert.*
-from std import sync.*
+import std.convert.*
+import std.sync.*
 
 public class Bigdecimal {
     private var value: Float64
@@ -47,6 +46,7 @@ public class Bigdecimal {
         return Float64.parse(value.format("0.2"))
     }
 }
+
 public class Long {
     private var value: Int64
     public init(value: Int64) {

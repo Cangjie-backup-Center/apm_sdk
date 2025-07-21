@@ -20,10 +20,10 @@
  * you may redistribute such product without providing attribution as would
  * otherwise be required by Sections 4(a), 4(b) and 4(d) of the License.
  */
-package sdk.trace
+package apm_sdk.sdk.trace
 
-from serialization import serialization.*
-from encoding import json.*
+import stdx.serialization.serialization.*
+import stdx.encoding.json.*
 
 public class Instance <: Serializable<Instance> {
     private var serviceStr: String = ""

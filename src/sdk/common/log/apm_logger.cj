@@ -21,37 +21,35 @@
  * otherwise be required by Sections 4(a), 4(b) and 4(d) of the License.
  */
 
-package sdk.common.log
+package apm_sdk.sdk.common.log
 
-from std import log.*
-from std import console.Console
-from std import format.Formatter
-from std import io.{OutputStream, StringWriter}
-from std import time.{DateTime, TimeZone}
-from std import sync.*
-from std import fs.*
-from std import os.getEnv
-import sdk.common.util.{FileUtils, FileType, CommonUtils}
-from std import unicode.UnicodeExtension
+import stdx.log.LogLevel
+import std.console.Console
+import std.convert.*
+import std.io.{OutputStream, StringWriter}
+import std.time.{DateTime, TimeZone}
+import std.sync.*
+import std.fs.*
+import std.env.*
+import apm_sdk.sdk.common.util.{FileUtils, FileType, CommonUtils}
+import std.unicode.*
 
 public class LoggerFactory {
     public static func instance(name!: String = "LOGGER") {
         return ApmLogger(name)
     }
 }
-public class ApmLogger <: Logger {
+
+public class ApmLogger {
     private static let LOG_LEVEL: String = "LOG_LEVEL"
     private static let LOG_TYPE: String = "LOG_TYPE"
     private let formatter: ApmLoggerRecordFormatter = ApmLoggerRecordFormatter()
     private var writter: StringWriter<OutputStream>
-    private let mtx = ReentrantMutex()
+    private let mtx = Mutex()
     public init(name: String) {
-        this.writter = StringWriter<OutputStream>(Console.stdOut)
+        this.writter = StringWriter<OutputStream>(getStdOut())
         this.name = name
-        this.name = name
-        if (let Some(x) <- getEnv(this.name)) {
-            setLevel(x)
-        } else if (let Some(x) <- getEnv(LOG_LEVEL)) {
+        if (let Some(x) <- getVariable(LOG_LEVEL)) {
             setLevel(x)
         }
     }
@@ -74,40 +72,40 @@ public class ApmLogger <: Logger {
     }
     private var v: LogLevel = LogLevel.INFO
     private var logName: String = "LOGGER"
-    public override func debug(msg: String): Unit {
+    public func debug(msg: String): Unit {
         this.log(LogLevel.DEBUG, msg)
     }
-    public override func info(msg: String): Unit {
+    public func info(msg: String): Unit {
         this.log(LogLevel.INFO, msg)
     }
-    public override func trace(msg: String): Unit {
+    public func trace(msg: String): Unit {
         this.log(LogLevel.TRACE, msg)
     }
-    public override func error(msg: String): Unit {
+    public func error(msg: String): Unit {
         this.log(LogLevel.ERROR, msg)
     }
     public func error(msg: String, exception: Exception): Unit {
         this.level = LogLevel.ERROR
         this.log(LogLevel.ERROR, msg, exception)
     }
-    public override func warn(msg: String): Unit {
+    public func warn(msg: String): Unit {
         this.log(LogLevel.WARN, msg)
     }
-    public override func log(level: LogLevel, msg: String): Unit {
-        if (this.level.level() >= level.level()) {
+    public func log(level: LogLevel, msg: String): Unit {
+        if (this.level.value <= level.value) {
             let record = ApmLoggerRecord(this.name, level, DateTime.now().inLocal(), msg)
             this.write(record)
         }
     }
     public func log(level: LogLevel, msg: String, exception: Exception): Unit {
-        if (this.level.level() >= level.level()) {
+        if (this.level.value <= level.value) {
             let record = ApmLoggerRecord(this.name, this.level, DateTime.now().inLocal(), msg, exception)
             this.write(record)
         }
     }
     public func write(record: ApmLoggerRecord) {
         synchronized(mtx) {
-            if (let Some(x) <- getEnv(LOG_TYPE)) {
+            if (let Some(x) <- getVariable(LOG_TYPE)) {
                 if (x.toUpper() == "FILE") {
                     FileUtils.rorate(
                         FileType.LOG,
@@ -124,10 +122,8 @@ public class ApmLogger <: Logger {
             this.writter.flush()
         }
     }
-    public override func setOutput(out: OutputStream): Unit {
-        this.writter = StringWriter<OutputStream>(out)
-    }
-    public mut override prop level: LogLevel {
+
+    public mut prop level: LogLevel {
         get() {
             v
         }
@@ -144,6 +140,7 @@ public class ApmLogger <: Logger {
         }
     }
 }
+
 public class ApmLoggerRecord {
     protected let name: String
     private var logLevel: LogLevel = LogLevel.INFO
@@ -179,6 +176,7 @@ public class ApmLoggerRecord {
         return "[${thread.name}-${thread.id}]"
     }
 }
+
 public class ApmLoggerRecordFormatter {
     public func format(record: ApmLoggerRecord): String {
         let build = StringBuilder()
@@ -199,8 +197,9 @@ public class ApmLoggerRecordFormatter {
     }
     public func formateDatetime(time: DateTime): String {
         let milliseconds = time.nanosecond / (1000 * 1000)
-        return time.year.format("04") + "-" + time.monthValue.format("02") + "-" + time.dayOfMonth.format("02") + " " +
-            time.hour.format("02") + ":" + time.minute.format("02") + ":" + time.second.format("02") + "." +
+
+        return time.year.format("04") + "-" + time.month.toInteger().format("02") + "-" + time.dayOfMonth.format("02") +
+            " " + time.hour.format("02") + ":" + time.minute.format("02") + ":" + time.second.format("02") + "." +
             milliseconds.format("03")
     }
 }

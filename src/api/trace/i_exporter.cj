@@ -21,9 +21,9 @@
  * otherwise be required by Sections 4(a), 4(b) and 4(d) of the License.
  */
 
-package api.trace
+package apm_sdk.api.trace
 
-from std import collection.ArrayList
+import std.collection.ArrayList
 /*
    数据上报接口
  */

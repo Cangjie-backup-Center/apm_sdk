@@ -21,9 +21,13 @@
  * otherwise be required by Sections 4(a), 4(b) and 4(d) of the License.
  */
 
-package exporter
+package apm_sdk.exporter
 
-import api.resource.enums.ResourceAttributes
+import apm_sdk.api.resource.enums.ResourceAttributes
+import apm_sdk.sdk.common.log.*
+import apm_sdk.sdk.common.consts.Consts
+import apm_sdk.sdk.common.util.*
+import std.sync.*
 
 public open class WgExporter {
     private static let logger = LoggerFactory.instance(name: "exporter.WgExporter")
@@ -56,8 +60,11 @@ public open class WgExporter {
             return
         }
         let common = Consts.PRODUCT.addString(Consts.START_TIME, this.startTime).addString(Consts.WAS_TYPE, "silo")
-        let instance = common.addString(Consts.AGENT_PATH, "/").addString(Consts.VERSION, "0.45.2").addAll(
-            resource.getAttributes()).toString()
+        let instance = common
+            .addString(Consts.AGENT_PATH, "/")
+            .addString(Consts.VERSION, "0.45.2")
+            .addAll(resource.getAttributes())
+            .toString()
         logger.info("webgate ${instance} start register.")
         let id = FileUtils.readOrWrite(
             FileType.RESOURCE,
@@ -70,28 +77,35 @@ public open class WgExporter {
                 logger.info("webgate instance ${instanceId}  online success.")
             },
             {
-                 =>
+                =>
                 var register = HttpClient.post("${webgate}/instances/register", body: instance)
                 var data = register.get("data")
                 if ("Some(null)" != data.toString()) {
-                    var instanceId = data.getOrThrow().asObject().get(Consts.INSTNACE_ID).getOrThrow().asString().
-                        getValue()
+                    var instanceId = data
+                        .getOrThrow()
+                        .asObject()
+                        .get(Consts.INSTNACE_ID)
+                        .getOrThrow()
+                        .asString()
+                        .getValue()
                     logger.info("webgate instance ${instanceId}  register success.")
                     return instanceId
                 }
-                throw Exception("webgate instance register error  ${register.get("error").getOrThrow().asString().getValue()}")
+                throw Exception(
+                    "webgate instance register error  ${register.get("error").getOrThrow().asString().getValue()}")
             }
         )
         this.optionInstanceId = id
         //异步任务定期上报心跳 /instances/heartbeat/{instanceId}
         spawn {
-             => while (true) {
+            => while (true) {
                 Thread.currentThread.name = "http_heartbeat_thread"
                 let heart = common.toString()
                 try {
                     //心跳上报 
                     var heartbeat = HttpClient.post("${webgate}/instances/heartbeat/${id}", body: heart)
-                    logger.info("webgate instance ${id} heartbeat ${heartbeat.get("status").getOrThrow().asString().getValue()}.")
+                    logger.info(
+                        "webgate instance ${id} heartbeat ${heartbeat.get("status").getOrThrow().asString().getValue()}.")
                 } catch (e: Exception) {
                     logger.error("webgate instance ${id} heartbeat error.", e)
                     sleep(3 * Duration.second)
@@ -121,7 +135,9 @@ public open class WgExporter {
             FileType.RESOURCE,
             {
                 instanceId =>
-                var unregister = HttpClient.put("${webgate}/instances/unregister/${instanceId}", body: common.toString()
+                var unregister = HttpClient.put(
+                    "${webgate}/instances/unregister/${instanceId}",
+                    body: common.toString()
                 )
                 logger.info("webgate instance ${instanceId} unregister complate ${unregister}.")
             }

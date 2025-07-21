@@ -21,15 +21,15 @@
  * otherwise be required by Sections 4(a), 4(b) and 4(d) of the License.
  */
 
-package sdk.trace.span
+package apm_sdk.sdk.trace.span
 
-import sdk.common.util.CommonUtils
-from serialization import serialization.*
-from encoding import json.*
-from std import collection.ArrayList
-from std import collection.HashMap
-import api.resource.Attributes
-from std import time.{Duration}
+import apm_sdk.sdk.common.util.CommonUtils
+import stdx.serialization.serialization.*
+import stdx.encoding.json.*
+import std.collection.ArrayList
+import std.collection.HashMap
+import apm_sdk.api.resource.Attributes
+import std.time.*
 
 public open class Event <: Serializable<Event> {
     private let name: String

@@ -21,11 +21,12 @@
  * otherwise be required by Sections 4(a), 4(b) and 4(d) of the License.
  */
 
-package exporter
+package apm_sdk.exporter
 
-import api.trace.IProcessor
-import api.trace.IExporter
-import api.resource.IResource
+import apm_sdk.api.trace.*
+import apm_sdk.api.resource.IResource
+import std.collection.*
+
 
 public class SimpleProcessor <: IProcessor {
     private let exporter: IExporter

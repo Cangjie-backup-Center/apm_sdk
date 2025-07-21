@@ -21,15 +21,17 @@
  * otherwise be required by Sections 4(a), 4(b) and 4(d) of the License.
  */
 
-package api.metric
+package apm_sdk.api.metric
+
+import std.collection.HashMap
 
 public class MetricHolder<T> {
-    private static let UP_DOWN_COUNTER_MAP = HashMap<String, T>()
+    private static let UP_DOWN_COUNTER_MAP = HashMap<String, Any>()
     public static func put(k: String, v: T) {
-        UP_DOWN_COUNTER_MAP.putIfAbsent(k, v)
+        UP_DOWN_COUNTER_MAP.add(k, v)
     }
     public static func get(k: String): T {
-        UP_DOWN_COUNTER_MAP.get(k).getOrThrow()
+        (UP_DOWN_COUNTER_MAP.get(k).getOrThrow() as T).getOrThrow()
     }
 }
 

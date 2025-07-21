@@ -21,7 +21,9 @@
  * otherwise be required by Sections 4(a), 4(b) and 4(d) of the License.
  */
 
-package exporter
+package apm_sdk.exporter
+
+import apm_sdk.api.trace.ITracer
 
 public interface IWorker {
     func run(): Unit

@@ -21,17 +21,17 @@
  * otherwise be required by Sections 4(a), 4(b) and 4(d) of the License.
  */
 
-package sdk
+package apm_sdk.sdk
 
-import sdk.common.config.*
-import sdk.common.log.LoggerFactory
-import api.AbstractOpenTelemetry
-import api.metric.{AbstractMeterProvider, IMeter}
-import api.trace.ITracerProvider
-import api.trace.IContextPropagators
-import sdk.metric.MeterProvider
-import sdk.trace.TracerProvider
-import sdk.trace.W3CTraceContextPropagator
+import apm_sdk.sdk.common.config.*
+import apm_sdk.sdk.common.log.LoggerFactory
+import apm_sdk.api.AbstractOpenTelemetry
+import apm_sdk.api.metric.{AbstractMeterProvider, IMeter}
+import apm_sdk.api.trace.ITracerProvider
+import apm_sdk.api.trace.IContextPropagators
+import apm_sdk.sdk.metric.MeterProvider
+import apm_sdk.sdk.trace.TracerProvider
+import apm_sdk.sdk.trace.W3CTraceContextPropagator
 
 public open class OpenTelemetry <: AbstractOpenTelemetry {
     private static let logger = LoggerFactory.instance(name: "sdk.OpenTelemetry")
@@ -69,7 +69,8 @@ public open class OpenTelemetry <: AbstractOpenTelemetry {
         logger.info("ot agent shutdown succcess.")
     }
 }
-public sealed class OpenTelemetryBuilder {
+
+public class OpenTelemetryBuilder {
     private let telemetry: OpenTelemetry
     private var propagators = IContextPropagators.create(W3CTraceContextPropagator.getInstance())
     public init() {

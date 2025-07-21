@@ -21,9 +21,10 @@
  * otherwise be required by Sections 4(a), 4(b) and 4(d) of the License.
  */
 
-package api.trace
+package apm_sdk.api.trace
 
-import api.trace.enums.*
+import apm_sdk.api.trace.enums.*
+import apm_sdk.api.resource.Attributes
 
 public interface ISpanBuilder {
     /*

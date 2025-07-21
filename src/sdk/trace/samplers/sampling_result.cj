@@ -21,9 +21,9 @@
  * otherwise be required by Sections 4(a), 4(b) and 4(d) of the License.
  */
 
-package sdk.trace.samplers
+package apm_sdk.sdk.trace.samplers
 
-from std import collection.HashMap
+import std.collection.HashMap
 
 public class SamplingResult {
     private let decision: SamplingDecision

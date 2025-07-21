@@ -21,11 +21,12 @@
  * otherwise be required by Sections 4(a), 4(b) and 4(d) of the License.
  */
 
-package api.trace
+package apm_sdk.api.trace
 
-import api.trace.enums.*
-from std import collection.HashMap
-import api.resource.Attributes
+import apm_sdk.api.trace.enums.*
+import std.collection.HashMap
+import apm_sdk.api.resource.Attributes
+import stdx.serialization.serialization.*
 
 public interface ISpan <: Serializable<ISpan> & ToString {
     func setStatus(code: SpanStatus, msg: String): ISpan {

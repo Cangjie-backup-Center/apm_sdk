@@ -21,7 +21,7 @@
  * otherwise be required by Sections 4(a), 4(b) and 4(d) of the License.
  */
 
-package api.trace.enums
+package apm_sdk.api.trace.enums
 
 public enum ServiceType {
     SEND_API | ACCEPT_API | SQL | NOSQL | ACCEPT_URL | SEND_URL | JOB | NULL

@@ -21,9 +21,10 @@
  * otherwise be required by Sections 4(a), 4(b) and 4(d) of the License.
  */
 
-package sdk.metric.aggregator
+package apm_sdk.sdk.metric.aggregator
 
-from std import sync.*
+import std.sync.*
+import apm_sdk.api.metric.Bigdecimal
 
 public class AtomicLongLongAdder <: ToString {
     private let atomicLong = AtomicInt64(0)
@@ -55,6 +56,7 @@ public class AtomicLongLongAdder <: ToString {
         return sum().toString()
     }
 }
+
 public class AtomicDoubleLongAdder <: ToString {
     private let atomicBigdecimal = AtomicReference<Bigdecimal>(Bigdecimal(0.0))
     public func add(x: Float64): Unit {
@@ -87,9 +89,10 @@ public class AtomicDoubleLongAdder <: ToString {
         return sum().toString()
     }
 }
+
 public class AdderUtil {
-    public static let DEFAULT_HISTOGRAM_BUCKET_BOUNDARIES = Array<Float64>(
-        [0.0, 5.0, 10.0, 25.0, 50.0, 75.0, 100.0, 250.0, 500.0, 750.0, 1_000.0, 2_500.0, 5_000.0, 7_500.0, 10_000.0])
+    public static let DEFAULT_HISTOGRAM_BUCKET_BOUNDARIES = [0.0, 5.0, 10.0, 25.0, 50.0, 75.0, 100.0, 250.0, 500.0,
+        750.0, 1_000.0, 2_500.0, 5_000.0, 7_500.0, 10_000.0]
     public static func createLongLongAdder(): AtomicLongLongAdder {
         return AtomicLongLongAdder()
     }

@@ -21,18 +21,18 @@
  * otherwise be required by Sections 4(a), 4(b) and 4(d) of the License.
  */
 
-package exporter.metric
+package apm_sdk.exporter.metric
 
-import api.metric.*
-import api.metric.MetricData
-import exporter.IWorker
-from std import sync.AtomicBool
-from std import sync.sleep
-from std import time.{Duration, DurationExtension}
-import sdk.common.log.ApmLogger
-from std import log.LogLevel
-from std import collection.concurrent.ConcurrentHashMap
-import sdk.common.consts.Consts
+import apm_sdk.api.metric.*
+import apm_sdk.api.metric.MetricData
+import apm_sdk.exporter.IWorker
+import std.sync.AtomicBool
+import std.sync.*
+import std.time.*
+import apm_sdk.sdk.common.log.ApmLogger
+import stdx.log.LogLevel
+import std.collection.concurrent.ConcurrentHashMap
+import apm_sdk.sdk.common.consts.Consts
 
 public class MetricReader <: AbstractMetricReader {
     private let worker: IWorker

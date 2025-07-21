@@ -21,12 +21,11 @@
  * otherwise be required by Sections 4(a), 4(b) and 4(d) of the License.
  */
 
-package sdk.trace.samplers
+package apm_sdk.sdk.trace.samplers
 
-from std import format.*
-from std import convert.*
-from std import sync.AtomicInt64
-from std import sync.*
+import std.convert.*
+import std.sync.AtomicInt64
+import std.sync.*
 /*
    采样器接口
    采样原理：头部采样

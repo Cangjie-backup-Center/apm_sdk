@@ -21,13 +21,14 @@
  * otherwise be required by Sections 4(a), 4(b) and 4(d) of the License.
  */
 
-package sdk.metric.aggregator
+package apm_sdk.sdk.metric.aggregator
 
-import api.resource.Attributes
-import api.metric.*
-from std import convert.*
-from std import collection.ArrayList
-from std import math.*
+import apm_sdk.api.resource.Attributes
+import apm_sdk.api.metric.*
+import std.convert.*
+import std.collection.ArrayList
+import std.math.*
+import std.sync.*
 
 public abstract class AggregatorHandle<T> where T <: PointData {
     public func aggregateThenMaybeReset(startEpochNanos: Int64, epochNanos: Int64, attributes: Attributes, reset: Bool): T {
@@ -53,20 +54,23 @@ public abstract class AggregatorHandle<T> where T <: PointData {
         throw UnsupportedException("This aggregator does not support recording double values.")
     }
 }
+
 public interface Aggregator<T> where T <: PointData {
     func createHandle(): AggregatorHandle<T>
-    open func createHandle(calculateType: CalculateType): AggregatorHandle<T> {
+    func createHandle(calculateType: CalculateType): AggregatorHandle<T> {
         throw UnsupportedException("this aggregator not support calculate")
     }
-    open func createHandle(interval: Int64): AggregatorHandle<T> {
+    func createHandle(interval: Int64): AggregatorHandle<T> {
         throw UnsupportedException("this aggregator not support calculate")
     }
 }
+
 public class LongSumAggregator <: Aggregator<CounterPointData<Int64>> {
     public override func createHandle(): AggregatorHandle<CounterPointData<Int64>> {
         return LongSumHandler()
     }
 }
+
 public class DoubleSumAggregator <: Aggregator<CounterPointData<Float64>> {
     public override func createHandle(): AggregatorHandle<CounterPointData<Float64>> {
         return DoubleSumHandler()
@@ -82,16 +86,19 @@ public class DoubleSumAggregator <: Aggregator<CounterPointData<Float64>> {
         return DoubleSumRpsHandler(interval)
     }
 }
+
 public class LongLastValueAggregator <: Aggregator<CounterPointData<Int64>> {
     public override func createHandle(): AggregatorHandle<CounterPointData<Int64>> {
         return LongLastValueHandler()
     }
 }
+
 public class DoubleLastValueAggregator <: Aggregator<CounterPointData<Float64>> {
     public override func createHandle(): AggregatorHandle<CounterPointData<Float64>> {
         return DoubleLastValueHandler()
     }
 }
+
 public class DoubleExplicitBucketHistogramAggregator <: Aggregator<HistogramPointData> {
     //直方图边界,默认与OT一致
     private var boundaries: Array<Float64>
@@ -101,7 +108,7 @@ public class DoubleExplicitBucketHistogramAggregator <: Aggregator<HistogramPoin
         this.boundaries = boundaries
         boundaryList = ArrayList<Float64>(this.boundaries.size)
         for (x in this.boundaries) {
-            boundaryList.append(x)
+            boundaryList.add(x)
         }
     }
     public override func createHandle(): AggregatorHandle<HistogramPointData> {
@@ -117,7 +124,7 @@ public class DoubleExplicitBucketHistogramHandler <: AggregatorHandle<HistogramP
     private var maxValue: Float64
     private var count: Int64
     private let counts: Array<Int64>
-    private let mtx = ReentrantMutex()
+    private let mtx = Mutex()
     public init(boundaries: Array<Float64>, boundaryList: ArrayList<Float64>) {
         this.boundaries = boundaries
         this.boundaryList = boundaryList
@@ -125,7 +132,7 @@ public class DoubleExplicitBucketHistogramHandler <: AggregatorHandle<HistogramP
         this.minValue = Float64.Max
         this.maxValue = -1.0
         this.count = 0
-        this.counts = Array<Int64>(this.boundaries.size + 1, item: 0)
+        this.counts = Array<Int64>(this.boundaries.size + 1, repeat: 0)
     }
     protected override func doAggregateThenMaybeReset(
         startEpochNanos: Int64,
@@ -175,6 +182,7 @@ public class DoubleExplicitBucketHistogramHandler <: AggregatorHandle<HistogramP
         this.doRecordDouble(Float64.parse(value.toString()))
     }
 }
+
 public class DoubleLastValueHandler <: AggregatorHandle<CounterPointData<Float64>> {
     private let current = AtomicReference<Bigdecimal>(Bigdecimal(0.0))
     protected override func doAggregateThenMaybeReset(
@@ -196,6 +204,7 @@ public class DoubleLastValueHandler <: AggregatorHandle<CounterPointData<Float64
         current.store(Bigdecimal(value))
     }
 }
+
 public class LongLastValueHandler <: AggregatorHandle<CounterPointData<Int64>> {
     private let current = AtomicReference<Long>(Long.instance())
     protected override func doAggregateThenMaybeReset(
@@ -217,6 +226,7 @@ public class LongLastValueHandler <: AggregatorHandle<CounterPointData<Int64>> {
         current.store(Long(value))
     }
 }
+
 public class LongSumHandler <: AggregatorHandle<CounterPointData<Int64>> {
     let current = AdderUtil.createLongLongAdder();
     protected override func doAggregateThenMaybeReset(
@@ -237,6 +247,7 @@ public class LongSumHandler <: AggregatorHandle<CounterPointData<Int64>> {
         current.add(value)
     }
 }
+
 public class DoubleSumRpsHandler <: AggregatorHandle<CounterPointData<Float64>> {
     let interval: Int64
     public init(interval: Int64) {
@@ -261,6 +272,7 @@ public class DoubleSumRpsHandler <: AggregatorHandle<CounterPointData<Float64>> 
         current.add(value)
     }
 }
+
 public class DoubleSumHandler <: AggregatorHandle<CounterPointData<Float64>> {
     let current = AdderUtil.createDoubleLongAdder()
     protected override func doAggregateThenMaybeReset(
@@ -302,6 +314,7 @@ public class DoubleMaxHandler <: AggregatorHandle<CounterPointData<Float64>> {
         this.maxValue.store(Bigdecimal(max(this.maxValue.load().getValue(), value)))
     }
 }
+
 public class DoubleMinHandler <: AggregatorHandle<CounterPointData<Float64>> {
     private var minValue = AtomicReference<Bigdecimal>(Bigdecimal(Float64.Max))
     protected override func doAggregateThenMaybeReset(
@@ -322,8 +335,9 @@ public class DoubleMinHandler <: AggregatorHandle<CounterPointData<Float64>> {
         this.minValue.store(Bigdecimal(min(this.minValue.load().getValue(), value)))
     }
 }
+
 public class DoubleAvgHandler <: AggregatorHandle<CounterPointData<Float64>> {
-    private let mtx = ReentrantMutex()
+    private let mtx = Mutex()
     private var arrays = ArrayList<Float64>()
     private var avgValue = AtomicReference<Bigdecimal>(Bigdecimal(-1.0))
     protected override func doAggregateThenMaybeReset(
@@ -352,7 +366,7 @@ public class DoubleAvgHandler <: AggregatorHandle<CounterPointData<Float64>> {
     }
     protected override func doRecordDouble(value: Float64): Unit {
         synchronized(mtx) {
-            arrays.append(value)
+            arrays.add(value)
         }
     }
 }

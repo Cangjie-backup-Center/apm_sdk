@@ -21,9 +21,9 @@
  * otherwise be required by Sections 4(a), 4(b) and 4(d) of the License.
  */
 
-package api.metric
+package apm_sdk.api.metric
 
-import api.resource.Attributes
+import apm_sdk.api.resource.Attributes
 
 public interface ILongGaugeBuilder {
     func setDescription(desc: String): ILongGaugeBuilder

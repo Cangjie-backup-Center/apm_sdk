@@ -21,28 +21,30 @@
  * otherwise be required by Sections 4(a), 4(b) and 4(d) of the License.
  */
 
-package api.resource
+package apm_sdk.api.resource
 
-import api.resource.enums.*
-from std import collection.HashMap
+import apm_sdk.api.resource.enums.ResourceAttributes
+import std.collection.HashMap
+import stdx.serialization.serialization.*
+import stdx.encoding.json.*
 
 public interface IResource <: Serializable<IResource> & ToString {
     func attribute(attribute: Attributes): IResource
     func attribute(key: ResourceAttributes, value: String): IResource
     func attribute(key: String, value: String): IResource
     func getAttributes(): Attributes
-    func getAttribute(key: ResourceAttributes): String 
+    func getAttribute(key: ResourceAttributes): String
     func getSchemaUrl(): String
-    open override func serialize(): DataModel {
+    override func serialize(): DataModel {
         return DataModelStruct()
     }
     static func deserialize(dm: DataModel): IResource {
         return Option<IResource>.None.getOrThrow()
     }
-    open func toJson(): JsonValue {
+    func toJson(): JsonValue {
         return this.serialize().toJson()
     }
-    open override func toString() {
+    override func toString() {
         return this.toJson().toString()
     }
 }

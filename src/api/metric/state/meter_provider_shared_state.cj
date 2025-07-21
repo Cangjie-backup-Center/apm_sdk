@@ -21,10 +21,10 @@
  * otherwise be required by Sections 4(a), 4(b) and 4(d) of the License.
  */
 
-package api.metric.state
+package apm_sdk.api.metric.state
 
-import sdk.common.IClock
-import api.resource.{IResource, InstrumentationScopeInfo}
+import apm_sdk.sdk.common.IClock
+import apm_sdk.api.resource.{IResource, InstrumentationScopeInfo}
 
 public abstract class MeterProviderSharedState {
     public static func create(startEpochNanos: Int64, clock: IClock): MeterProviderSharedState {

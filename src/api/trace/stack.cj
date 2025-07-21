@@ -21,13 +21,13 @@
  * otherwise be required by Sections 4(a), 4(b) and 4(d) of the License.
  */
 
-package api.trace
+package apm_sdk.api.trace
 
-from serialization import serialization.*
-from encoding import json.*
-import sdk.common.util.CommonUtils
+import stdx.serialization.serialization.*
+import stdx.encoding.json.*
+import apm_sdk.sdk.common.util.CommonUtils
 
-public class Stack <: ToString & Serializable<Stack> {
+public class TraceStack <: ToString & Serializable<TraceStack> {
     private let threadId: Int64
     private var threadName: String
     private let createTime: Int64
@@ -43,20 +43,22 @@ public class Stack <: ToString & Serializable<Stack> {
         this.stack = CommonUtils.getStackTrace(ex)
     }
     public static func create(createTime: Int64, e: Exception) {
-        return Stack(createTime, e)
+        return TraceStack(createTime, e)
     }
     public override func serialize(): DataModel {
-        return DataModelStruct().add(field<Int64>("threadId", this.threadId)).add(
-            field<String>("threadName", this.threadName)).add(field<Int64>("createTime", this.createTime)).add(
-            field<String>("stack", this.stack))
+        return DataModelStruct()
+            .add(field<Int64>("threadId", this.threadId))
+            .add(field<String>("threadName", this.threadName))
+            .add(field<Int64>("createTime", this.createTime))
+            .add(field<String>("stack", this.stack))
     }
-    public static func deserialize(dm: DataModel): Stack {
+    public static func deserialize(dm: DataModel): TraceStack {
         let dms = match (dm) {
             case data: DataModelStruct => data
             case _ => throw Exception("this data is not DataModelStruct")
         }
         //todo：从dms内解析数值并赋值
-        return Option<Stack>.None.getOrThrow()
+        return Option<TraceStack>.None.getOrThrow()
     }
     public override func toString() {
         return this.serialize().toJson().toString()

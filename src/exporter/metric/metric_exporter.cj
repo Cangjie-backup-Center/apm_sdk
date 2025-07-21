@@ -21,16 +21,20 @@
  * otherwise be required by Sections 4(a), 4(b) and 4(d) of the License.
  */
 
-package exporter.metric
+package apm_sdk.exporter.metric
 
-from std import collection.HashMap
-import sdk.common.util.HttpClient
-import sdk.common.log.LoggerFactory
-from encoding import json.*
-import exporter.BaseExporter
-import api.resource.IResource
-import sdk.common.util.*
-import exporter.WgExporter
+import std.collection.HashMap
+import std.collection.concurrent.*
+import apm_sdk.sdk.common.util.HttpClient
+import apm_sdk.sdk.common.log.LoggerFactory
+import stdx.encoding.json.*
+import apm_sdk.exporter.BaseExporter
+import apm_sdk.api.resource.IResource
+import apm_sdk.sdk.common.util.*
+import apm_sdk.sdk.common.consts.Consts
+import apm_sdk.exporter.WgExporter
+import apm_sdk.api.metric.IMetricExporter
+import apm_sdk.api.metric.MetricData
 
 public class MetricExporter <: BaseExporter & IMetricExporter {
     private static let logger = LoggerFactory.instance(name: "exporter.metric.MetricExporter")
@@ -74,7 +78,8 @@ public class MetricExporter <: BaseExporter & IMetricExporter {
                             "${wgExporter.apiHost}/metrics/${wgExporter.instanceId.getOrThrow()}",
                             body: array.toString()
                         )
-                        logger.debug("********wg exportor metric ${response.get("status").getOrThrow().asString().getValue()}********")
+                        logger.debug(
+                            "********wg exportor metric ${response.get("status").getOrThrow().asString().getValue()}********")
                     }
                 }
             }
@@ -104,6 +109,7 @@ public class MetricExporter <: BaseExporter & IMetricExporter {
         return MetricExporterBuilder(resource)
     }
 }
+
 public class MetricExporterBuilder {
     let exporter: MetricExporter
     protected MetricExporterBuilder(resource: IResource) {

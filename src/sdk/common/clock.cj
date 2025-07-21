@@ -21,9 +21,9 @@
  * otherwise be required by Sections 4(a), 4(b) and 4(d) of the License.
  */
 
-package sdk.common
+package apm_sdk.sdk.common
 
-import sdk.common.util.CommonUtils
+import apm_sdk.sdk.common.util.CommonUtils
 
 public interface IClock <: ToString {
     static func getDefault(): IClock {

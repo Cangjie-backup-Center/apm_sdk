@@ -21,10 +21,13 @@
  * otherwise be required by Sections 4(a), 4(b) and 4(d) of the License.
  */
 
-package sdk.trace.span
+package apm_sdk.sdk.trace.span
 
-from serialization import serialization.*
-from encoding import json.*
+import stdx.serialization.serialization.*
+import stdx.encoding.json.*
+import apm_sdk.api.trace.enums.*
+import apm_sdk.api.trace.{SpanContext, ISpanData}
+import apm_sdk.api.resource.Attributes
 
 public open class Link <: Serializable<Link> {
     private var linkType: RefType

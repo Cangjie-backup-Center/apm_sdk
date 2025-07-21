@@ -21,22 +21,28 @@
  * otherwise be required by Sections 4(a), 4(b) and 4(d) of the License.
  */
 
-package sdk.common.util
+package apm_sdk.sdk.common.util
 
-import sdk.common.config.CommonConfig
-from compress import zlib.*
-from std import sort.*
-from std import regex.*
+import apm_sdk.sdk.common.config.CommonConfig
+import stdx.compress.zlib.*
+import std.sort.*
+import std.regex.*
+import std.sync.*
+import std.io.*
+import std.fs.*
+import std.collection.*
+import std.convert.*
+import std.collection.concurrent.ConcurrentHashMap
 
 public class FileUtils {
     private static let FORMAT = "yyyy-MM-dd"
     private static let COMPRESS_SUBFIX = "gz"
-    private static let MTX: ReentrantMutex
+    private static let MTX: Mutex
     private static var LAST_DATE = CommonUtils.date(FORMAT)
     private static let GROUP_NUM: ConcurrentHashMap<String, Int64>
     static init() {
         GROUP_NUM = ConcurrentHashMap<String, Int64>()
-        MTX = ReentrantMutex()
+        MTX = Mutex()
     }
     public static func read(fileType: FileType, callback: (String) -> Unit): Unit {
         let config = CommonConfig.getInstance()
@@ -49,12 +55,12 @@ public class FileUtils {
     public static func readOrWrite(fileType: FileType, upperCallback: (String) -> Unit, registerCallback: () -> String): String {
         let config = CommonConfig.getInstance()
         let rootPath = Path(config.filePrefixProp)
-        if (!Directory.exists(rootPath)) {
+        if (!exists(rootPath)) {
             Directory.create(rootPath, recursive: true)
         }
         let filePath = rootPath.join("${fileType.value}.${fileType.suffix}")
         synchronized(MTX) {
-            if (File.exists(filePath)) {
+            if (exists(filePath)) {
                 //返回文件内容
                 let instanceId = String.fromUtf8(File.readFrom(filePath))
                 //上线回调
@@ -63,7 +69,7 @@ public class FileUtils {
             } else {
                 //注册回调
                 let instanceId = registerCallback()
-                var file = File(filePath, OpenOption.Create(true))
+                var file = File(filePath, OpenMode.ReadWrite)
                 try (writter = StringWriter<File>(file)) {
                     if (!writter.isClosed()) {
                         writter.write(instanceId)
@@ -79,53 +85,50 @@ public class FileUtils {
         let prefixPath = Path(config.filePrefixProp)
         var rootPath = prefixPath.join(Path("${CommonUtils.date(FORMAT)}"))
         synchronized(MTX) {
-            if (!Directory.exists(rootPath)) {
+            if (!exists(rootPath)) {
                 Directory.create(rootPath, recursive: true)
             }
-            let directories = Directory(prefixPath).directoryList()
+            let directories = Directory.readFrom(prefixPath)
             if (directories.size > config.maxDirectoryProp) {
                 //最多保留文件夹数量限制
                 let deletePath = directories.get(0).getOrThrow().path
-                if (Directory.exists(deletePath)) {
-                    //压缩可选
-                    Directory.delete(deletePath, recursive: true)
-                }
+                //压缩可选
+                removeIfExists(deletePath, recursive: true)
             }
         }
-        let rootFiles = Directory(rootPath).fileList()
+        let rootFiles = Directory.readFrom(rootPath)
         let newArray = ArrayList<Int64>()
+        let regex = Regex("^${fileType.value}.*")
         for (x in rootFiles) {
-            let regex = Regex("^${fileType.value}.*")
-            if (x.path.extensionName != COMPRESS_SUBFIX &&
-                !regex.matches(x.path.fileNameWithoutExtension.getOrThrow()).isNone()) {
-                if (let Some(ext) <- x.path.fileNameWithoutExtension) {
-                    newArray.append(Int64.parse(ext[ext.lastIndexOf("-").getOrThrow() + 1..ext.size]))
-                }
+            if (x.path.extensionName != COMPRESS_SUBFIX && regex.matches(x.path.fileNameWithoutExtension)) {
+                let ext = x.path.fileNameWithoutExtension
+                newArray.add(Int64.parse(ext[ext.lastIndexOf("-").getOrThrow() + 1..ext.size]))
             }
         }
-        newArray.sort(stable: true)
+        sort(newArray, stable: true)
         if (GROUP_NUM.get(fileType.value).isNone()) {
             var newNum: Int64 = 0
             if (!newArray.isEmpty()) {
                 newNum = newArray[newArray.size - 1]
             }
-            GROUP_NUM.putIfAbsent(fileType.value, newNum)
+            GROUP_NUM.addIfAbsent(fileType.value, newNum)
         }
         if (newArray.size >= config.maxFilesProp) {
             synchronized(MTX) {
                 for (x in 0..newArray.size - config.maxFilesProp) {
                     //压缩文件
-                    let dic = rootFiles.get(x).getOrThrow().path.directoryName.getOrThrow().toString()
+                    rootFiles.get(x).getOrThrow().path
+                    let dic = rootFiles.get(x).getOrThrow().path.fileName
                     let _path = Path("${dic}/${fileType.value}-${newArray[x]}.${fileType.suffix}")
                     compressFile(_path, _path.toString())
                     //删除文件
-                    File.delete(_path)
+                    removeIfExists(_path)
                 }
             }
         }
 
         if (CommonUtils.date(FORMAT) != LAST_DATE) {
-            GROUP_NUM.put(fileType.value, 0)
+            GROUP_NUM.add(fileType.value, 0)
         }
         //此处在大并发场景下rootPath还拼接的前一天，执行到此处日期已变为第二天，会导致把第二天的一次数据刷到前一天序号为0的文件内
         let fileName = rootPath.toString()
@@ -138,15 +141,15 @@ public class FileUtils {
         let filePath = rootPath.join(
             "${fileType.value}-${GROUP_NUM.get(fileType.value).getOrThrow()}.${fileType.suffix}")
 
-        var file = File(filePath, OpenOption.CreateOrAppend)
+        var file = File(filePath, OpenMode.ReadWrite)
         if (file.length >= config.maxFileLengthProp) {
-            let path = file.info.path.fileNameWithoutExtension.getOrThrow()
+            let path = file.info.path.fileNameWithoutExtension
             let option = path.lastIndexOf("-")
             var prefix = path
             if (let Some(start) <- option) {
                 prefix = path[0..start]
                 let subfix = path[start + 1..path.size]
-                GROUP_NUM.put(fileType.value, Int64.parse(subfix) + 1)
+                GROUP_NUM.add(fileType.value, Int64.parse(subfix) + 1)
             }
             let newfilePath = rootPath.join(
                 Path("${prefix}-${GROUP_NUM.get(fileType.value).getOrThrow()}.${fileType.suffix}"))
@@ -156,7 +159,7 @@ public class FileUtils {
             //创建新文件前赋值当前时间为上一个日期
             LAST_DATE = fileName[first..first + LAST_DATE.size]
             file.close()
-            file = File(newfilePath, OpenOption.CreateOrAppend)
+            file = File(newfilePath, OpenMode.ReadWrite)
         }
 
         if (let Some(call) <- callback) {
@@ -175,13 +178,13 @@ public class FileUtils {
             dest = destFileName + "." + COMPRESS_SUBFIX
         }
         var count: Int64 = 0
-        var srcFile: File = File(srcPath, OpenOption.Open(true, false))
+        var srcFile: File = File(srcPath, OpenMode.ReadWrite)
         //已经压缩过，忽略直接返回
-        if (File.exists(dest)) {
+        if (exists(dest)) {
             return -1;
         }
-        var destFile: File = File(dest, OpenOption.Create(false))
-        var tempBuf: Array<UInt8> = Array<UInt8>(1024, item: 0)
+        var destFile: File = File(dest, OpenMode.ReadWrite)
+        var tempBuf: Array<UInt8> = Array<UInt8>(1024, repeat: 0)
         var compressOutputStream: CompressOutputStream = CompressOutputStream(
             destFile,
             //gzip压缩
@@ -206,6 +209,7 @@ public class FileUtils {
         return count
     }
 }
+
 public enum FileType {
     TRACE | METRIC | LOG | RESOURCE
 

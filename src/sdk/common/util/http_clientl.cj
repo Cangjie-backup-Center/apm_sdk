@@ -21,13 +21,13 @@
  * otherwise be required by Sections 4(a), 4(b) and 4(d) of the License.
  */
 
-package sdk.common.util
+package apm_sdk.sdk.common.util
 
-from net import http.*
-from std import time.Duration
-from encoding import json.*
-from std import io.StringReader
-import sdk.common.exception.ResponseException
+import stdx.net.http.*
+import std.time.*
+import stdx.encoding.json.*
+import std.io.StringReader
+import apm_sdk.sdk.common.exception.ResponseException
 
 public class ContentType {
     private let mimeType: String

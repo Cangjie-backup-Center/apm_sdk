@@ -21,15 +21,17 @@
  * otherwise be required by Sections 4(a), 4(b) and 4(d) of the License.
  */
 
-package api.trace
+package apm_sdk.api.trace
 
-import api.resource.{IResource, InstrumentationScopeInfo}
+import apm_sdk.api.resource.{IResource, InstrumentationScopeInfo}
+import stdx.encoding.json.JsonValue
+import std.collection.ArrayList
 
 public interface ITracer <: ToString {
     func spanBuilder(operation: String): ISpanBuilder
     func spanList(): ArrayList<ISpan>
     func finish(): Unit
     func scopeInfo(): InstrumentationScopeInfo
-    prop stackListProp: ArrayList<Stack>
+    prop stackListProp: ArrayList<TraceStack>
     func toJson(): JsonValue
 }

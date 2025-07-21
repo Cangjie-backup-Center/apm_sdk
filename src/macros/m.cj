@@ -21,10 +21,10 @@
  * otherwise be required by Sections 4(a), 4(b) and 4(d) of the License.
  */
 
-macro package macros
+macro package apm_sdk.macros
 
-from std import ast.*
-from std import convert.*
+import std.ast.*
+import std.convert.*
 
 public macro ApmSpan(attr: Tokens, input: Tokens): Tokens {
     var process: Tokens = Tokens()
@@ -37,7 +37,7 @@ public macro ApmSpan(attr: Tokens, input: Tokens): Tokens {
                     TraceContext.current(),
                     headers,
                     {
-                        carrier, key, value => if (let Some(v) <- carrier as HttpHeaders) {
+                        carrier, key, value => if (let Some(v) <- (carrier as HttpHeaders)) {
                             v.add(key, value)
                         }
                     }
@@ -49,38 +49,40 @@ public macro ApmSpan(attr: Tokens, input: Tokens): Tokens {
     var option_decl: ?FuncDecl = None
     //func ast
     try {
-        option_decl = parseFuncDecl(input)
+        option_decl = FuncDecl(input)
     } catch (e: Exception) {
         throw UnsupportedException("ApmSpan Can only be used on [func]")
     }
     let fun_decl = option_decl.getOrThrow()
     //public
-    let modifiers = fun_decl.getModifiers()
+    let modifiers = fun_decl.modifiers
     //func
-    let keyword = fun_decl.getKeyword()
+    let keyword = fun_decl.keyword
     //方法名
-    let identifier = fun_decl.getIdentifier()
+    let identifier = fun_decl.identifier
     //参数拼接列表
-    let paramList = fun_decl.getParamList().getParams()
+    let paramList = fun_decl.funcParams
     //方法体
-    let body = fun_decl.getBody()
+    let body = fun_decl.block.nodes
     //返回值
     let ret = Tokens()
-    if (let Some(v) <- fun_decl.getType()) {
-        ret.append(quote(:)).append(v.toTokens())
+    try {
+        let declType = fun_decl.declType.toTokens()
+        ret.append(fun_decl.colon).append(declType)
+    } catch (_: ASTException) {
     }
     var contextTokens = Tokens()
     var trace = quote(TraceHolder.tracer)
     for (x in paramList) {
-        if (x.getType().toTokens().size == 1 && x.getType().toTokens()[0].value == "SpanContext") {
+        if (x.paramType.toTokens().size == 1 && x.paramType.toTokens()[0].value == "SpanContext") {
             let context = x.toTokens()[0]
             contextTokens.append(quote(.addLink($context)))
         }
-        if (x.getType().toTokens().size == 1 && x.getType().toTokens()[0].value == "SpanKind") {
+        if (x.paramType.toTokens().size == 1 && x.paramType.toTokens()[0].value == "SpanKind") {
             let kind = x.toTokens()[0]
             contextTokens.append(quote(.setSpanKind($kind)))
         }
-        if (x.getType().toTokens().size == 1 && x.getType().toTokens()[0].value == "ITracer") {
+        if (x.paramType.toTokens().size == 1 && x.paramType.toTokens()[0].value == "ITracer") {
             let tracer = x.toTokens()[0]
             trace = quote($tracer)
         }
@@ -111,22 +113,22 @@ public macro ApmSpanAsync(attr: Tokens, input: Tokens): Tokens {
     var option_decl: ?FuncDecl = None
     //func ast
     try {
-        option_decl = parseFuncDecl(input)
+        option_decl = FuncDecl(input)
     } catch (e: Exception) {
         throw UnsupportedException("ApmSpanAsync Can only be used on [func]")
     }
     let fun_decl = option_decl.getOrThrow()
     //public
-    let modifiers = fun_decl.getModifiers()
+    let modifiers = fun_decl.modifiers
     //func
-    let keyword = fun_decl.getKeyword()
+    let keyword = fun_decl.keyword
     //方法名
-    let identifier = fun_decl.getIdentifier()
+    let identifier = fun_decl.identifier
     //参数拼接列表
-    let paramList = fun_decl.getParamList().getParams()
+    let paramList = fun_decl.funcParams
     var optionSpan: ?FuncParam = None
     for (x in paramList) {
-        if (x.getType().toTokens().size == 1 && x.getType().toTokens()[0].value == "ISpan") {
+        if (x.paramType.toTokens().size == 1 && x.paramType.toTokens()[0].value == "ISpan") {
             optionSpan = x
             break
         }
@@ -136,11 +138,13 @@ public macro ApmSpanAsync(attr: Tokens, input: Tokens): Tokens {
     }
     let funcParam = optionSpan.getOrThrow().toTokens()[0]
     //方法体
-    let body = fun_decl.getBody()
+     let body = fun_decl.block.nodes
     //返回值
     let ret = Tokens()
-    if (let Some(v) <- fun_decl.getType()) {
-        ret.append(quote(:)).append(v.toTokens())
+     try {
+        let declType = fun_decl.declType.toTokens()
+        ret.append(fun_decl.colon).append(declType)
+    } catch (_: ASTException) {
     }
     return quote(
         $modifiers $keyword $identifier($paramList)$ret {

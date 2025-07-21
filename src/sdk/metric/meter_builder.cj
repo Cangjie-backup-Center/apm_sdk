@@ -21,9 +21,11 @@
  * otherwise be required by Sections 4(a), 4(b) and 4(d) of the License.
  */
 
-package sdk.metric
+package apm_sdk.sdk.metric
 
-import api.resource.InstrumentationScopeInfo
+import apm_sdk.api.resource.InstrumentationScopeInfo
+import apm_sdk.api.metric.*
+import apm_sdk.api.metric.state.MeterProviderSharedState
 
 public class MeterBuilder <: IMeterBuilder {
     private let meterProviderSharedState: MeterProviderSharedState

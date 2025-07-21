@@ -21,14 +21,15 @@
  * otherwise be required by Sections 4(a), 4(b) and 4(d) of the License.
  */
 
-package sdk.metric
+package apm_sdk.sdk.metric
 
-import api.metric.*
-import sdk.common.config.CommonConfig
-import exporter.metric.MetricReader
-import sdk.common.IClock
-import api.metric.state.MeterProviderSharedState
-import exporter.metric.MetricExporter
+import apm_sdk.api.metric.*
+import apm_sdk.sdk.common.config.CommonConfig
+import apm_sdk.exporter.metric.MetricReader
+import apm_sdk.sdk.common.IClock
+import apm_sdk.sdk.common.consts.Consts
+import apm_sdk.api.metric.state.MeterProviderSharedState
+import apm_sdk.exporter.metric.MetricExporter
 
 public class MeterProvider <: AbstractMeterProvider {
     private let reader: AbstractMetricReader
@@ -53,7 +54,7 @@ public class MeterProvider <: AbstractMeterProvider {
         reader.shutdown()
     }
 }
-public sealed class MeterProviderBuilder {
+public  class MeterProviderBuilder {
     private var clock = IClock.getDefault()
     private var reader: AbstractMetricReader = MetricReader.builder(MetricExporter.builder(Consts.SDK_RESOURCE).build()).
         build()
