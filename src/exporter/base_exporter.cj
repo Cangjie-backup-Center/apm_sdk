@@ -119,14 +119,21 @@ public abstract class BaseExporter {
     }
     protected func getMetricArray(metrics: ConcurrentHashMap<String, MetricData>) {
         let rootArray = JsonArray()
-        for ((k, v) in metrics) {
-            if (let Some(c) <- connector) {
-                rootArray.add(otMetric(metrics))
-            } else {
-                //组装wg需要metric数据
-                let metric = v.toJson().asArray()
-                if (metric.size() > 0) {
-                    rootArray.add(metric)
+        if (let Some(c) <- connector) {
+            rootArray.add(otMetric(metrics))
+        } else {
+            //保证该metric第一个执行
+            let totalGuage = metrics.get(MetricConst.REQUEST_ACTIVE_TOTAL_COUNT.key)
+            if (let Some(v) <- totalGuage) {
+                rootArray.add(v.toJson().asArray())
+            }
+            for ((k, v) in metrics) {
+                if (k != MetricConst.REQUEST_ACTIVE_TOTAL_COUNT.key) {
+                    //组装wg需要metric数据
+                    let metric = v.toJson().asArray()
+                    if (metric.size() > 0) {
+                        rootArray.add(metric)
+                    }
                 }
             }
         }

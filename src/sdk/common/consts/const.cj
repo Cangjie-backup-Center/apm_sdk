@@ -50,6 +50,7 @@ public class Consts {
     public static let INDENT = ConcurrentHashMap<String, AtomicInt32>()
     public static let SEQUENCE = ConcurrentHashMap<String, AtomicInt32>()
     public static let SPAN_TIMESTAMP = ConcurrentHashMap<String, HashMap<Int32, Int64>>()
+    public static let TOTAL_ACTIVE_COUNT_MAP = ConcurrentHashMap<Int64, Int64>()
     public static var OT_TRACE_EXPOTOR = false
     public static var OT_METRIC_EXPOTOR = false
     public static func getResource(): IResource {

@@ -50,6 +50,7 @@ public class Span <: ISpan {
     public var parentId: String
     protected var sequence: Int32 = 0
     protected var indent: Int32 = 0
+    protected var spanSuccess = true
     private let spans: ArrayList<ISpan>
     private let events: ArrayList<Event> = ArrayList<Event>()
     private var kind: SpanKind
@@ -220,6 +221,9 @@ public class Span <: ISpan {
             logger.debug(
                 "clean resource start segmentId=${segmentId}.spanId=${this.spanContext.getSpanId()}.spans=${this.spans.size}")
             this.setFlowType(FlowType.ENTRY)
+            if (this.compent.compent() == Compent.CANGJIE.compent()) {
+                this.setCompent(Compent.WOODS)
+            }
             Scope.finish(segmentId)
             //span结束清理span对象
             TraceHolder.removeSpan()
@@ -294,6 +298,7 @@ public class Span <: ISpan {
         return this.serialize().toJson().toString()
     }
     public override func recordException(ex: Exception): ISpan {
+        this.spanSuccess = false
         let segmentId = this.getSpanContext().getSegmentId()
         if (let Some(x) <- Consts.EXCEPTION_CACHE.get()) {
             if (x.contains(CommonUtils.getStackTrace(ex).hashCode())) {

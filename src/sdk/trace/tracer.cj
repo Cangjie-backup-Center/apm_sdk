@@ -119,28 +119,22 @@ public class Tracer <: ITracer & Serializable<ITracer> {
         return SpanBuilder(operation, segmentId, spans, this.tracestate, traceparent, this.sampler)
     }
     public override func serialize(): DataModel {
+        var segmentSuccess = true
         for (x in this.spans) {
             var span = (x as Span).getOrThrow()
             span.indent -= 1
             span.sequence -= 1
             if (span.flowType.value() == FlowType.ENTRY.value()) {
+                //判定首span是否异常
+                segmentSuccess = span.spanSuccess
                 this.localInstance.setServiceStr(span.operation).setServiceType(span.compent.serviceType().value())
-                break;
             }
         }
         sort(
             spans,
             by: {
-                rht, lht =>
-                if ((rht as Span).getOrThrow().sequence < (lht as Span).getOrThrow().sequence) {
-                    return Ordering.LT
-                }
-                if ((rht as Span).getOrThrow().sequence > (lht as Span).getOrThrow().sequence) {
-                    return Ordering.GT
-                }
-                return Ordering.EQ
-            },
-            stable: true
+                l, r => (l as Span).getOrThrow().sequence.compare((r as Span).getOrThrow().sequence)
+            }
         )
         let dm = DataModelStruct()
             .add(field<String>("traceId", this.id))
@@ -153,7 +147,7 @@ public class Tracer <: ITracer & Serializable<ITracer> {
             .add(field<ArrayList<ISpan>>("spans", this.spans))
             .add(field<Instance>("localInstance", this.localInstance))
             .add(field<Bool>("segmentFinished", true))
-            .add(field<Bool>("segmentSuccess", true))
+            .add(field<Bool>("segmentSuccess", segmentSuccess))
             .add(field<Bool>("traceEntrance", traceEntrance))
             .add(field<Bool>("segmentTimeout", !stackList.isEmpty()))
         if (!this.stackList.isEmpty()) {

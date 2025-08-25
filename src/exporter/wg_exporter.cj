@@ -61,8 +61,6 @@ public open class WgExporter {
         }
         let common = Consts.PRODUCT.addString(Consts.START_TIME, this.startTime).addString(Consts.WAS_TYPE, "silo")
         let instance = common
-            .addString(Consts.AGENT_PATH, "/")
-            .addString(Consts.VERSION, "0.45.2")
             .addAll(resource.getAttributes())
             .toString()
         logger.info("webgate ${instance} start register.")

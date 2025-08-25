@@ -25,37 +25,89 @@ package apm_sdk.exporter
 
 import std.runtime.*
 import std.convert.*
+import std.collection.concurrent.ConcurrentHashMap
 import std.collection.HashMap
 import apm_sdk.api.resource.Attributes
 import apm_sdk.sdk.common.consts.Consts
+import apm_sdk.sdk.common.util.CommonUtils
 import apm_sdk.api.metric.*
+import apm_sdk.sdk.metric.aggregator.AdderUtil
 
 public abstract class AbstractWorkerBase <: IWorker {
     protected let meter: IMeter
+    protected static let COUNT0_2 = AdderUtil.createLongLongAdder()
+    protected static let COUNT3_4 = AdderUtil.createLongLongAdder()
+    protected static let COUNT5_7 = AdderUtil.createLongLongAdder()
+    protected static let COUNT8_OVER = AdderUtil.createLongLongAdder()
     public init(meterProvider: AbstractMeterProvider) {
+     
         this.meter = meterProvider.meterBuilder("io.opentelemetry.sdk.trace").build()
 
-        let requestActive0_2Count = meter.counterBuilder(MetricConst.REQUEST_ACTIVE_0_2_COUNT.key).setUnit(
-            MetricConst.REQUEST_ACTIVE_0_2_COUNT.unit).setDescription(MetricConst.REQUEST_ACTIVE_0_2_COUNT.desc).build()
-        MetricHolder.put(MetricConst.REQUEST_ACTIVE_0_2_COUNT.key, requestActive0_2Count)
-
-        let requestActive3_4Count = meter.counterBuilder(MetricConst.REQUEST_ACTIVE_3_4_COUNT.key).setUnit(
-            MetricConst.REQUEST_ACTIVE_3_4_COUNT.unit).setDescription(MetricConst.REQUEST_ACTIVE_3_4_COUNT.desc).build()
-        MetricHolder.put(MetricConst.REQUEST_ACTIVE_3_4_COUNT.key, requestActive3_4Count)
-
-        let requestActive5_7Count = meter.counterBuilder(MetricConst.REQUEST_ACTIVE_5_7_COUNT.key).setUnit(
-            MetricConst.REQUEST_ACTIVE_5_7_COUNT.unit).setDescription(MetricConst.REQUEST_ACTIVE_5_7_COUNT.desc).build()
-        MetricHolder.put(MetricConst.REQUEST_ACTIVE_5_7_COUNT.key, requestActive5_7Count)
-
-        let requestActive8_OverCount = meter.counterBuilder(MetricConst.REQUEST_ACTIVE_8_OVER_COUNT.key).setUnit(
-            MetricConst.REQUEST_ACTIVE_8_OVER_COUNT.unit).setDescription(MetricConst.REQUEST_ACTIVE_8_OVER_COUNT.desc).
-            build()
-        MetricHolder.put(MetricConst.REQUEST_ACTIVE_8_OVER_COUNT.key, requestActive8_OverCount)
-
-        let requestActiveTotalCount = meter.counterBuilder(MetricConst.REQUEST_ACTIVE_TOTAL_COUNT.key).setUnit(
+        meter.gaugeBuilder(MetricConst.REQUEST_ACTIVE_TOTAL_COUNT.key).ofLongs().setUnit(
             MetricConst.REQUEST_ACTIVE_TOTAL_COUNT.unit).setDescription(MetricConst.REQUEST_ACTIVE_TOTAL_COUNT.desc).
-            build()
-        MetricHolder.put(MetricConst.REQUEST_ACTIVE_TOTAL_COUNT.key, requestActiveTotalCount)
+             callback(
+            {
+                measurement => 
+                let time = CommonUtils.timestamp()
+                for ((k,v) in Consts.TOTAL_ACTIVE_COUNT_MAP) {
+                    let difference = time - k
+                    if (difference >= 0 && difference < 3000) {
+                        COUNT0_2.add(v)
+                    }else if (difference >= 3000 && difference < 5000) {
+                        COUNT3_4.add(v)
+                    }else if (difference >= 5000 && difference < 8000) {
+                        COUNT5_7.add(v)
+                    }else if (difference >= 8000) {
+                        COUNT8_OVER.add(v)
+                    }
+                }
+                measurement.record(
+                    COUNT0_2.sum() + COUNT3_4.sum() + COUNT5_7.sum() + COUNT8_OVER.sum(),
+                    Attributes.of("active", "total")
+                )
+            }
+        )
+        
+        this.meter.gaugeBuilder(MetricConst.REQUEST_ACTIVE_0_2_COUNT.key).setUnit(
+            MetricConst.REQUEST_ACTIVE_0_2_COUNT.unit).setDescription(MetricConst.REQUEST_ACTIVE_0_2_COUNT.desc).ofLongs().
+            callback(
+            {
+                measurement => measurement.record(
+                    COUNT0_2.sumThenReset(),
+                    Attributes.of("active", "0_2")
+                )
+            })
+   
+        this.meter.gaugeBuilder(MetricConst.REQUEST_ACTIVE_3_4_COUNT.key).setUnit(
+            MetricConst.REQUEST_ACTIVE_3_4_COUNT.unit).setDescription(MetricConst.REQUEST_ACTIVE_3_4_COUNT.desc).ofLongs().
+            callback(
+            {
+                measurement => measurement.record(
+                    COUNT3_4.sumThenReset(),
+                    Attributes.of("active", "3_4")
+                )
+            })
+
+        this.meter.gaugeBuilder(MetricConst.REQUEST_ACTIVE_5_7_COUNT.key).setUnit(
+            MetricConst.REQUEST_ACTIVE_5_7_COUNT.unit).setDescription(MetricConst.REQUEST_ACTIVE_5_7_COUNT.desc).ofLongs().
+            callback(
+            {
+                measurement => measurement.record(
+                    COUNT5_7.sumThenReset(),
+                    Attributes.of("active", "5_7")
+                )
+            })
+ 
+        this.meter.gaugeBuilder(MetricConst.REQUEST_ACTIVE_8_OVER_COUNT.key).setUnit(
+            MetricConst.REQUEST_ACTIVE_8_OVER_COUNT.unit).setDescription(MetricConst.REQUEST_ACTIVE_8_OVER_COUNT.desc).ofLongs().
+            callback(
+            {
+                measurement => measurement.record(
+                    COUNT8_OVER.sumThenReset(),
+                    Attributes.of("active", "8_over")
+                )
+            })
+
 
         let rps = meter.counterBuilder(MetricConst.REQUEST_PER_SECOND.key).ofDoubles().setUnit(
             MetricConst.REQUEST_PER_SECOND.unit).setDescription(MetricConst.REQUEST_PER_SECOND.desc).build()
