@@ -37,6 +37,7 @@ public enum Compent {
     | REDIS
     | MYSQL
     | HTTP_CURL
+    | HTTP
     | HTTP_SERVER
     | SOCKET
     | FILE
@@ -59,6 +60,7 @@ public enum Compent {
             case SERVER => return "SERVER"
             case REDIS => return "REDIS"
             case MYSQL => return "MYSQL"
+            case HTTP => return "HTTP"
             case HTTP_CURL => return "HTTP-CURL"
             case HTTP_SERVER => return "HTTP-SERVER"
             case SOCKET => return "SOCKET"
@@ -76,6 +78,7 @@ public enum Compent {
             case CLIENT | SERVER => return "Mesh"
             case REDIS => return "Redis"
             case MYSQL => return "Mysql"
+            case HTTP => return "APP"
             case HTTP_CURL => return "Http_curl"
             case HTTP_SERVER => return "Silo_Service"
             case SOCKET => return "Socket"
@@ -88,7 +91,7 @@ public enum Compent {
     public func serviceType(): ServiceType {
         match (this) {
             case MEMCACHED | ES | REDIS => return ServiceType.NOSQL
-            case CLIENT | HTTP_CURL => return ServiceType.SEND_URL
+            case CLIENT | HTTP | HTTP_CURL => return ServiceType.SEND_URL
             case SERVER | HTTP_SERVER | SOCKET | WOODS => return ServiceType.ACCEPT_URL
             case MYSQL => return ServiceType.SQL
             case FILE | CANGJIE | CANGJIE_THREAD => return ServiceType.NULL
@@ -104,7 +107,7 @@ public enum Compent {
             case SERVER | WOODS => return SpanKind.SERVER
             case REDIS => return SpanKind.CLIENT
             case MYSQL => return SpanKind.CLIENT
-            case HTTP_CURL => return SpanKind.CLIENT
+            case HTTP_CURL | HTTP => return SpanKind.CLIENT
             case HTTP_SERVER => return SpanKind.SERVER
             case SOCKET => return SpanKind.CLIENT
             case FILE | CANGJIE | CANGJIE_THREAD => return SpanKind.INTERNAL
@@ -117,6 +120,7 @@ public enum Compent {
             case MEMCACHED | ES | REDIS | MYSQL => Layer.DB
             case CLIENT | SERVER => return Layer.MESH
             case HTTP_CURL | WOODS => return Layer.WEB
+            case HTTP => return Layer.APP
             case HTTP_SERVER => return Layer.WEB
             case SOCKET => return Layer.SOCKET
             case FILE => return Layer.FILE
@@ -130,13 +134,14 @@ public enum Compent {
         match (this) {
             case MEMCACHED | ES | REDIS => return CallType.NOSQL
             case CLIENT | SERVER | SOCKET => return CallType.MESH
-            case HTTP_SERVER | HTTP_CURL | WOODS => return CallType.HTTP
+            case HTTP_SERVER | HTTP_CURL | WOODS | HTTP => return CallType.HTTP
             case MYSQL => return CallType.SQL
             case FILE | CANGJIE | CANGJIE_THREAD => return CallType.LOCAL
             case ZOOKEEPER => return CallType.RPC
         }
     }
 }
+
 public enum CallType {
     MESH | RPC | LOCAL | HTTP | NOSQL | SQL
 

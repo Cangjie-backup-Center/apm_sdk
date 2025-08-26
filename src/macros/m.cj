@@ -33,6 +33,7 @@ public macro ApmSpan(attr: Tokens, input: Tokens): Tokens {
         if (Bool.parse(attr[2].value)) {
             process = quote(
             var headers = HttpHeaders()
+            macrosSpan.setCompent(Compent.HTTP_CURL).setFlowType(FlowType.EXIT)
             TelemetryConfig.openTelemetry.getPropagators().getTextMapPropagator().inject(
                     TraceContext.current(),
                     headers,
