@@ -37,13 +37,16 @@ public class ContentType {
         this.chartSet = chartSet
     }
 }
+
 public class HttpClient {
     private static let READ_TIMEOUT = 1000;
     private static let WRITE_TIMEOUT = 3000;
 
     public static func get(url: String, header!: ?HttpHeaders = None): JsonObject {
-        let client = ClientBuilder().readTimeout(READ_TIMEOUT * Duration.millisecond).writeTimeout(
-            WRITE_TIMEOUT * Duration.millisecond).build()
+        let client = ClientBuilder()
+            .readTimeout(READ_TIMEOUT * Duration.millisecond)
+            .writeTimeout(WRITE_TIMEOUT * Duration.millisecond)
+            .build()
 
         var builder = HttpRequestBuilder().get()
         if (let Some(v) <- header) {
@@ -58,6 +61,8 @@ public class HttpClient {
             response = client.send(req)
         } catch (x: Exception) {
             throw ResponseException("reques ${url} fail,please try again,${x.message}")
+        } finally {
+            client.close()
         }
         if (response.status != 200) {
             throw ResponseException("reques ${url} fail.")
@@ -70,8 +75,10 @@ public class HttpClient {
         throw ResponseException("response convert json fail,${json}.")
     }
     public static func post(url: String, body!: ?String = None, header!: ?HttpHeaders = None): JsonObject {
-        let client = ClientBuilder().readTimeout(READ_TIMEOUT * Duration.millisecond).writeTimeout(
-            WRITE_TIMEOUT * Duration.millisecond).build()
+        let client = ClientBuilder()
+            .readTimeout(READ_TIMEOUT * Duration.millisecond)
+            .writeTimeout(WRITE_TIMEOUT * Duration.millisecond)
+            .build()
 
         var builder = HttpRequestBuilder().post()
         if (let Some(v) <- header) {
@@ -89,6 +96,8 @@ public class HttpClient {
             response = client.send(req)
         } catch (x: Exception) {
             throw ResponseException("reques ${url} fail,${x.message}.")
+        } finally {
+            client.close()
         }
         if (response.status != 200) {
             throw ResponseException("post url:${url} error response [${response.status}].")
@@ -101,8 +110,10 @@ public class HttpClient {
         throw ResponseException("response convert json fail,${json}.")
     }
     public static func put(url: String, body!: ?String = None, header!: ?HttpHeaders = None): JsonObject {
-        let client = ClientBuilder().readTimeout(READ_TIMEOUT * Duration.millisecond).writeTimeout(
-            WRITE_TIMEOUT * Duration.millisecond).build()
+        let client = ClientBuilder()
+            .readTimeout(READ_TIMEOUT * Duration.millisecond)
+            .writeTimeout(WRITE_TIMEOUT * Duration.millisecond)
+            .build()
 
         var builder = HttpRequestBuilder().put()
         if (let Some(v) <- header) {
@@ -121,6 +132,8 @@ public class HttpClient {
         } catch (x: Exception) {
             throw ResponseException("reques ${url} fail,${x.message}.")
             return JsonObject()
+        } finally {
+            client.close()
         }
         if (response.status != 200) {
             throw ResponseException("put url:${url} error response [${response.status}].")
