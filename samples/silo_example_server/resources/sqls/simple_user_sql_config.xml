@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mapper namespace="UserSqlIf">
+
+    <resultMap id="UserPO">
+        <result property="id" column="id"/>
+        <result property="userName" column="username"/>
+        <result property="userAge" column="userage"/>
+        <result property="userAddress" column="useraddress"/>
+    </resultMap>
+    <!-- 定义一条查询用户的SQL语句配置-->
+    <select id="queryAllUsers" resultMap="UserPO">
+        select id, username, userage, useraddress from userinfo 
+    </select>
+
+    <!-- 定义一条查询用户的SQL语句配置-->
+    <select id="queryAllUsersBig" resultMap="UserPO">
+        select id, username, userage, useraddress from userinfo_big limit #{limitNum}
+    </select>
+
+    <!-- 定义一条查询用户Id的SQL语句配置-->
+    <select id="queryAllUserIdsBig">
+        select id from userinfo_big limit #{limitNum}
+    </select>
+
+    <!-- 定义一条插入用户的SQL语句配置，通过#符合获取上下文的数据-->
+    <insert id="insertUser">
+        insert into userinfo(id, username, userage, useraddress) values (#{id}, #{userName},#{userAge},#{userAddress})
+    </insert>
+    <!-- 定义一条删除用户的SQL语句配置-->
+    <delete id="deleteUser">
+        delete from userinfo where id = #{id}
+    </delete>
+    
+    <!-- 定义一条查询用户的SQL语句配置-->
+    <select id="selectUser" resultMap="UserPO" >
+        select id, username, userage, useraddress from userinfo where id = #{id}
+    </select>
+
+    <select id="selectUserByName" resultMap="UserPO">
+        select id, username, userage, useraddress from userinfo where userName = #{name}
+    </select>
+
+    <update id="updateUserName">
+        update userinfo set username = #{userName},userage = #{userAge},useraddress=#{userAddress} where id = #{id}
+    </update>
+
+    <select id="selectUserByIds">
+        select id, userName, userAge, userAddress from userinfo
+        <where>
+            <foreach item="item" index="index" collection="list"
+                open="ID in (" separator="," close=")" nullable="true">
+                #{item}
+            </foreach>
+        </where>
+    </select>
+</mapper>

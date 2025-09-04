@@ -1,0 +1,64 @@
+{
+    "woods": {
+        "appInfo": {
+            "appName": "silo_demo_2024",
+            "webContainer": "cjWebServer",
+            "serverProtocol": "http",
+            "serverIp": "0.0.0.0",
+            "serverPort": 8082,
+            "basePath": "/rest",
+            "openApi": {
+                "enable": true,
+                "version": "1.0.0",
+                "openapi": "3.0.0"
+            }              
+        },
+        "interceptors": [
+            {
+                "className": "InterceptorOne",
+                "mapping": [
+                    {
+                        "path": "/rest/rest_demo/demo/test/gettest",
+                        "method": "GET"
+                    }
+                ]
+            }, {
+                "className": "InterceptorApm",
+                "mapping": [
+                    {
+                        "path": "/rest/*",
+                        "method": "ANY"
+                    }
+                ]
+            }
+        ]
+    },
+    "datasource": {
+        "url": "192.168.1.102:5432/silo",
+        "username": "gaussdb",
+        "password": "876639Ac%23",
+        "schema": "public"
+    },
+    "spirit": {
+        "sqlRootDirs": [
+            "resources/sqls"
+        ]
+    },
+    "wucai":{
+        "path":"log/wucai.log",
+        "backupNum":"10",
+        "backupTime":"10000",
+        "rotateTime":"EveryDay",
+        "level":"INFO",
+        "compress":true
+    },
+    "cache":{
+        "cacheSize":123,
+        "spoolChunkSize":1,
+        "evictionType":"LRU"
+    },
+    "huashan":{
+        "ip":"127.0.0.1",
+        "port":"6379"
+    }
+}

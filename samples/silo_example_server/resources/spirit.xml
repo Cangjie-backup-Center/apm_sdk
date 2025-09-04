@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<configuration>
+    <mappers>
+        <mapper resource="resources/sqls"/>
+    </mappers>
+    <connectionPool>
+        <!-- 最大空闲超时时间，单位为秒-->
+        <maxIdleTimeout>300</maxIdleTimeout>
+        <!-- 连接最大生命期，单位为秒-->
+        <maxLifetime>1800</maxLifetime>
+        <!-- 连接超时时间，单位为秒-->
+        <connectTimeout>3</connectTimeout>
+        <!-- 联通性检查间隔时间，单位为秒-->
+        <healthCheckPeriod>30</healthCheckPeriod>
+        <!-- 最大支持连接数-->
+        <maxConnections>100</maxConnections>
+        <!-- 最大空闲连接数-->
+        <maxIdleConnections>10</maxIdleConnections>
+    </connectionPool>
+</configuration>

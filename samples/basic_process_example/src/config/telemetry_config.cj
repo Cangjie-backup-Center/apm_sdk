@@ -28,7 +28,7 @@ public class TelemetryConfig {
             "app-instance").attribute(
             ResourceAttributes.SERVICE_INSTANCE,
             "app-instance:silo"
-        ).attribute(Consts.AGENT_PATH, "/B")
+        ).attribute(Consts.AGENT_PATH, "/B").attribute(Consts.VERSION, "1.0.0")
         //声明Metric输出
         //let metricExporter = MetricExporter.builder(resouce).setConnector("http://localhost:8900").build()
         let metricExporter = MetricExporter.builder(resouce).setPrintOnly(true).build()

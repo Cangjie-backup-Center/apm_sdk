@@ -148,7 +148,6 @@ public class TraceMacros {
     //跨进程调用，第二个参数必须为true自动传递 trace 链路
     @ApmSpan["localhost:9300/process", true]
     private func child5_child(trace: ITracer, x: Int64): Unit {
-        macrosSpan.setCompent(Compent.HTTP_CURL).setFlowType(FlowType.EXIT)
         //创建子span
         HttpClient.post("http://${path}", body: "{}", header: headers)
     }

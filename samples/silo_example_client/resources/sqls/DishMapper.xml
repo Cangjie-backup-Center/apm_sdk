@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mapper namespace="DishMapper">
+
+    <resultMap id="DishInfo">
+        <result property="dish_id" column="dish_id"/>
+        <result property="dish_name" column="dish_name"/>
+        <result property="dish_price" column="dish_price"/>
+        <result property="dish_stock" column="dish_stock"/>
+        <result property="dish_price1" column="dish_price1"/>
+    </resultMap>
+
+    <!-- 定义一条插入用户的SQL语句配置，通过#符合获取上下文的数据-->
+    <select id="queryAllDishInfo" resultMap="DishInfo">
+        select dish_id, dish_name, dish_price, dish_stock from silo_dish_info
+    </select>
+
+    <select id="queryDishByPageModel" resultMap="DishInfo">
+        select dish_id, dish_name, dish_price, dish_stock from silo_dish_info WHERE 1=1
+        <if test="dishInfo.dish_name != null and dishInfo.dish_name !=''">
+        and dish_name = #{dishInfo.dish_name}
+        </if>
+        limit ${offsize}, ${pageSize}
+    </select>
+
+    <!-- 定义一条删除用户的SQL语句配置-->
+    <update id="updateDishInfo">
+        update silo_dish_info set dish_stock = dish_stock - 1 where dish_id = #{dish_id}
+    </update>
+
+    <!-- 定义一条插入用户的SQL语句配置，通过#符合获取上下文的数据-->
+    <select id="queryAllDishInfo_withdecimal" resultMap="DishInfo">
+        select dish_id, dish_name, dish_price, dish_stock, dish_price1 from silo_dish_info
+    </select>
+
+    <insert id="insertDishInfo_withdecimal">
+        insert into silo_dish_info(dish_id, dish_name, dish_price, dish_stock, dish_price1) values (#{dish_id}, #{dish_name}, #{dish_price}, #{dish_stock}, #{dish_price1})
+    </insert>
+
+    <insert id="insertDishInfo">
+        insert into silo_dish_info(dish_id, dish_name, dish_price, dish_stock) values (#{dish_id}, #{dish_name}, #{dish_price}, #{dish_stock})
+    </insert>
+
+    <insert id="deleteById">
+        delete from silo_dish_info where dish_id = #{dish_id}
+    </insert>
+</mapper>

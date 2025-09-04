@@ -1,0 +1,5 @@
+{
+    "enable": true,
+    "timeout": 600,  
+    "maxSize": 1000  
+}

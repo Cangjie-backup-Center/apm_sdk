@@ -35,7 +35,7 @@ public class TelemetryConfig {
             ResourceAttributes.TELEMETRY_SDK_NAME, "cangjie_silo_Service_A").attribute(
             ResourceAttributes.SERVICE_INSTANCE,
             "cangjie-webgate:silo"
-        ).attribute(Consts.AGENT_PATH, "/A")
+        ).attribute(Consts.AGENT_PATH, "/A").attribute(Consts.VERSION, "1.0.0")
 
         //声明Metric输出
         //let metricExporter = MetricExporter.builder(resouce).setConnector("http://localhost:8900").build()
@@ -45,13 +45,13 @@ public class TelemetryConfig {
         //let config = CommonConfig.builder().rate(true).maxDirectory(30).filePrefix("./apm").build()
         let config = CommonConfig.builder().maxStack(3).stackTimeout(2000).build()
         //声明Metric执行器
-        let reader = MetricReader.builder(metricExporter).setInterval(5000).build()
+        let reader = MetricReader.builder(metricExporter).setInterval(30000).build()
 
         let meterProvider = MeterProvider.builder().setReader(reader).build()
 
         //声明Tracer输出
         //let tracerExporter = TraceExporter.builder(resouce).setConnector("http://localhost:8900").build()
-        let tracerExporter = TraceExporter.builder(resouce).setPrintOnly(true).build()
+        let tracerExporter = TraceExporter.builder(resouce).setPrintOnly(false).build()
         //let tracerExporter = TraceExporter.builder(resouce).setWebgate("http://demo.bessystem.com:32112/wg-browser-collector/api/v1").build()
         //手动指定采样器采样频率，默认0.1即10%采样
         let rate = 0.6

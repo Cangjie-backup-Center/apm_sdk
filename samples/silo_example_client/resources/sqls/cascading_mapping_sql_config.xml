@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mapper namespace="EmployeeSqlIf">
+
+    <!-- 多对一查询 -->
+    <resultMap id="EmployeeMapAssociation" type="EmployeePO">
+        <result property="id" column="id"/>
+        <result property="employeeName" column="employeename"/>
+        <result property="employeeAge" column="employeeage"/>
+        <association property="dept" type="Department" >
+            <result property="deptId" column="departid"></result>
+            <result property="deptName" column="departname"></result>
+        </association>
+    </resultMap>
+    
+    <resultMap id="EmployeeSingle" type="EmployeePO">
+        <result property="id" column="id"/>
+        <result property="employeeName" column="employeename"/>
+        <result property="employeeAge" column="employeeage"/>
+    </resultMap>
+
+    <select id="selectEmployeeAssociation" resultMap="EmployeeMapAssociation">
+        select id, employeename, employeeage, employeeinfo.departid ,departname from employeeinfo 
+        left join departmentinfo on employeeinfo.departid = departmentinfo.departid where employeeinfo.departid = #{id}
+    </select>
+
+    <!-- 定义一条插入用户的SQL语句配置，通过#符合获取上下文的数据-->
+    <insert id="insertEmployee">
+        insert into employeeinfo(id, employeename, employeeage) values (#{id}, #{employeeName},#{employeeAge})
+    </insert>
+
+    <!-- 定义一条插入用户的SQL语句配置，通过#符合获取上下文的数据-->
+    <select id="queryEmployeeById" resultMap="EmployeeSingle">
+        select id, employeename, employeeage from employeeinfo where id = #{id}
+    </select>
+
+    <!-- 定义一条删除用户的SQL语句配置-->
+    <delete id="deleteEmployee">
+        delete from employeeinfo where id = #{id}
+    </delete>
+</mapper>

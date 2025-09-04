@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mapper namespace="OrderMapper">
+
+    <resultMap id="OrderInfo">
+        <result property="order_id" column="order_id"/>
+        <result property="user_id" column="user_id"/>
+        <result property="order_amount" column="order_amount"/>
+    </resultMap>
+
+    <resultMap id="OrderDetailInfo">
+        <result property="order_id" column="order_id"/>
+        <result property="dish_id" column="dish_id"/>
+        <result property="dish_count" column="dish_count"/>
+    </resultMap>
+    
+    <!-- 定义一条插入用户的SQL语句配置，通过#符合获取上下文的数据-->
+    <insert id="addOrder">
+        insert into silo_order_info(order_id, user_id, order_amount) values (#{order_id}, #{user_id}, #{order_amount})
+    </insert>
+
+    <!-- 定义一条查询用户的SQL语句配置-->
+    <select id="queryMaxOrderId">
+        select max(order_id) from silo_order_info
+    </select>
+
+    <delete id="deleteOrder">
+        delete from silo_order_info where order_id = #{order_id}
+    </delete>
+
+    <select id="queryOrderByUserId" resultMap="OrderInfo">
+        select order_id, user_id, order_amount from silo_order_info where user_id = #{user_id}
+    </select>
+
+    <insert id="addOrderDetail">
+        insert into silo_order_detail_info(order_id, dish_id, dish_count) values (#{order_id}, #{dish_id}, #{dish_count})
+    </insert>
+
+    <delete id="deleteOrderDetail">
+        delete from silo_order_detail_info where order_id = #{order_id} and dish_id = #{dish_id}
+    </delete>
+
+    <update id="updateOrderDetail">
+        update silo_order_detail_info set dish_count = #{dish_count} where order_id = #{order_id} and dish_id = #{dish_id}
+    </update>
+
+    <select id="queryOrderDetailByOrderId" resultMap="OrderDetailInfo">
+        select order_id, dish_id, dish_count from silo_order_detail_info where order_id = #{order_id}
+    </select>
+
+</mapper>
