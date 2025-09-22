@@ -109,9 +109,13 @@ public abstract class AbstractWorkerBase <: IWorker {
             })
 
 
-        let rps = meter.counterBuilder(MetricConst.REQUEST_PER_SECOND.key).ofDoubles().setUnit(
-            MetricConst.REQUEST_PER_SECOND.unit).setDescription(MetricConst.REQUEST_PER_SECOND.desc).build()
-        MetricHolder.put(MetricConst.REQUEST_PER_SECOND.key, rps)
+        let tps = meter.counterBuilder(MetricConst.REQUEST_TPS.key).ofDoubles().setUnit(
+            MetricConst.REQUEST_TPS.unit).setDescription(MetricConst.REQUEST_TPS.desc).build()
+        MetricHolder.put(MetricConst.REQUEST_TPS.key, tps)
+
+        let rps = meter.counterBuilder(MetricConst.REQUEST_RPS.key).ofDoubles().setUnit(
+        MetricConst.REQUEST_RPS.unit).setDescription(MetricConst.REQUEST_RPS.desc).build()
+        MetricHolder.put(MetricConst.REQUEST_RPS.key, rps)
 
         let requestActiveMaxTime = meter.counterBuilder(MetricConst.REQUEST_ACTIVE_MAX_TIME.key).ofDoubles().setUnit(
             MetricConst.REQUEST_ACTIVE_MAX_TIME.unit).setDescription(MetricConst.REQUEST_ACTIVE_MAX_TIME.desc).build()
