@@ -35,6 +35,7 @@ import apm_sdk.api.metric.*
 import apm_sdk.api.resource.Attributes
 import basic_example.config.TelemetryConfig
 import std.random.*
+import apm_sdk.exporter.AbstractWorkerBase
 
 main(): Unit {
     for (x in 500..700) {
@@ -49,10 +50,10 @@ main(): Unit {
 
             var v = Random().nextInt64(x)
             sleep(v * Duration.millisecond)
-            var rps = MetricHolder<IDoubleCounter>.get(MetricConst.REQUEST_PER_SECOND.key)
-            rps.add(Float64(v), Attributes.of("request", "rps"), 30)
+            AbstractWorkerBase.RPS.add(v)
 
             v = Random().nextInt64(x)
+            AbstractWorkerBase.TPS.add(v)
             sleep(v * Duration.millisecond)
             var max = MetricHolder<IDoubleCounter>.get(MetricConst.REQUEST_ACTIVE_MAX_TIME.key)
             max.calculate(Float64(v), Attributes.of("request", "max"), CalculateType.MAX)

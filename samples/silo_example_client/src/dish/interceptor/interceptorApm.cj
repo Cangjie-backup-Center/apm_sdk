@@ -17,6 +17,7 @@ import apm_sdk.api.resource.Attributes
 import apm_sdk.sdk.common.util.CommonUtils
 import apm_sdk.sdk.common.consts.Consts
 import apm_sdk.api.metric.{MetricHolder, IDoubleCounter, ILongCounter, MetricConst, CalculateType}
+import apm_sdk.exporter.AbstractWorkerBase
 
 @reflection
 public class InterceptorApm <: Interceptor {
@@ -40,6 +41,7 @@ public class InterceptorApm <: Interceptor {
             )
         request.setAttribute("apm_start", startTime)
         TraceHolder.set(openTelemetry.getTracer("io.silo").build())
+        AbstractWorkerBase.RPS.add(1)
         return true
     }
 
@@ -68,5 +70,6 @@ public class InterceptorApm <: Interceptor {
             requestFailed.add(1, Attributes.of("requestFail", true))
             response.internalServerError(e.toString().toArray())
         }
+        AbstractWorkerBase.TPS.add(1)
     }
 }
