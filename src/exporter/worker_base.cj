@@ -35,10 +35,14 @@ import apm_sdk.sdk.metric.aggregator.AdderUtil
 
 public abstract class AbstractWorkerBase <: IWorker {
     protected let meter: IMeter
+    public static let RPS = AdderUtil.createLongLongAdder()
+    public static let TPS = AdderUtil.createLongLongAdder()
     protected static let COUNT0_2 = AdderUtil.createLongLongAdder()
     protected static let COUNT3_4 = AdderUtil.createLongLongAdder()
     protected static let COUNT5_7 = AdderUtil.createLongLongAdder()
     protected static let COUNT8_OVER = AdderUtil.createLongLongAdder()
+    protected static let RPS_PER_SECOND = AdderUtil.createLongLongAdder()
+    protected static let TSP_PER_SECOND = AdderUtil.createLongLongAdder()
     public init(meterProvider: AbstractMeterProvider) {
      
         this.meter = meterProvider.meterBuilder("io.opentelemetry.sdk.trace").build()
@@ -52,17 +56,17 @@ public abstract class AbstractWorkerBase <: IWorker {
                 for ((k,v) in Consts.TOTAL_ACTIVE_COUNT_MAP) {
                     let difference = time - k
                     if (difference >= 0 && difference < 3000) {
-                        COUNT0_2.add(v)
+                       COUNT0_2.add(v)
                     }else if (difference >= 3000 && difference < 5000) {
-                        COUNT3_4.add(v)
+                       COUNT3_4.add(v)
                     }else if (difference >= 5000 && difference < 8000) {
-                        COUNT5_7.add(v)
+                       COUNT5_7.add(v)
                     }else if (difference >= 8000) {
-                        COUNT8_OVER.add(v)
+                       COUNT8_OVER.add(v)
                     }
                 }
                 measurement.record(
-                    COUNT0_2.sum() + COUNT3_4.sum() + COUNT5_7.sum() + COUNT8_OVER.sum(),
+                   COUNT0_2.sum() +COUNT3_4.sum() +COUNT5_7.sum() +COUNT8_OVER.sum(),
                     Attributes.of("active", "total")
                 )
             }
@@ -73,7 +77,7 @@ public abstract class AbstractWorkerBase <: IWorker {
             callback(
             {
                 measurement => measurement.record(
-                    COUNT0_2.sumThenReset(),
+                   COUNT0_2.sumThenReset(),
                     Attributes.of("active", "0_2")
                 )
             })
@@ -83,7 +87,7 @@ public abstract class AbstractWorkerBase <: IWorker {
             callback(
             {
                 measurement => measurement.record(
-                    COUNT3_4.sumThenReset(),
+                   COUNT3_4.sumThenReset(),
                     Attributes.of("active", "3_4")
                 )
             })
@@ -93,7 +97,7 @@ public abstract class AbstractWorkerBase <: IWorker {
             callback(
             {
                 measurement => measurement.record(
-                    COUNT5_7.sumThenReset(),
+                   COUNT5_7.sumThenReset(),
                     Attributes.of("active", "5_7")
                 )
             })
@@ -103,20 +107,31 @@ public abstract class AbstractWorkerBase <: IWorker {
             callback(
             {
                 measurement => measurement.record(
-                    COUNT8_OVER.sumThenReset(),
+                   COUNT8_OVER.sumThenReset(),
                     Attributes.of("active", "8_over")
                 )
             })
 
 
-        let tps = meter.counterBuilder(MetricConst.REQUEST_TPS.key).ofDoubles().setUnit(
-            MetricConst.REQUEST_TPS.unit).setDescription(MetricConst.REQUEST_TPS.desc).build()
-        MetricHolder.put(MetricConst.REQUEST_TPS.key, tps)
+        this.meter.gaugeBuilder(MetricConst.REQUEST_TPS.key).ofLongs().setUnit(
+            MetricConst.REQUEST_TPS.unit).setDescription(MetricConst.REQUEST_TPS.desc).callback(
+            {
+                measurement => measurement.record(
+                   TSP_PER_SECOND.sumThenReset(),
+                    Attributes.of("tps", "true")
+                )
+            })
+        
 
-        let rps = meter.counterBuilder(MetricConst.REQUEST_RPS.key).ofDoubles().setUnit(
-        MetricConst.REQUEST_RPS.unit).setDescription(MetricConst.REQUEST_RPS.desc).build()
-        MetricHolder.put(MetricConst.REQUEST_RPS.key, rps)
-
+        this.meter.gaugeBuilder(MetricConst.REQUEST_RPS.key).ofLongs().setUnit(
+        MetricConst.REQUEST_RPS.unit).setDescription(MetricConst.REQUEST_RPS.desc).callback(
+            {
+                measurement => measurement.record(
+                   RPS_PER_SECOND.sumThenReset(),
+                    Attributes.of("rps", "true")
+                )
+            })
+  
         let requestActiveMaxTime = meter.counterBuilder(MetricConst.REQUEST_ACTIVE_MAX_TIME.key).ofDoubles().setUnit(
             MetricConst.REQUEST_ACTIVE_MAX_TIME.unit).setDescription(MetricConst.REQUEST_ACTIVE_MAX_TIME.desc).build()
         MetricHolder.put(MetricConst.REQUEST_ACTIVE_MAX_TIME.key, requestActiveMaxTime)

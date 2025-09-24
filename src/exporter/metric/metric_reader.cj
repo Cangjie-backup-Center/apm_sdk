@@ -33,6 +33,9 @@ import apm_sdk.sdk.common.log.ApmLogger
 import stdx.log.LogLevel
 import std.collection.concurrent.ConcurrentHashMap
 import apm_sdk.sdk.common.consts.Consts
+import apm_sdk.exporter.AbstractWorkerBase
+import std.math.numeric.Decimal
+import std.math.ceil
 
 public class MetricReader <: AbstractMetricReader {
     private let worker: IWorker
@@ -75,7 +78,7 @@ public class Worker <: IWorker {
     private var future: ?Future<Unit> = None
     public override func run(): Unit {
         let f = spawn {
-             =>
+            =>
             Thread.currentThread.name = "metricReader_worker_thread"
             logger.info("metric [MetricReader] start.")
             while (true) {
@@ -90,6 +93,7 @@ public class Worker <: IWorker {
                             this.exportAvailable.store(true);
                         } else {
                             logger.debug("metric reader start export. metric size =${map.size}")
+                            requestCalculate(interval)
                             if (exporter.export(map)) {
                                 this.exportAvailable.store(true);
                             }
@@ -110,6 +114,17 @@ public class Worker <: IWorker {
         }
         future = f
     }
+
+    private func requestCalculate(interval: Int64) {
+        let rps = ceil(Decimal(AbstractWorkerBase.RPS.sumThenReset()).toFloat64() / Decimal(interval / 1000).toFloat64())
+
+        AbstractWorkerBase.RPS_PER_SECOND.add(Decimal(rps).toInt64())
+
+        let tps = ceil(Decimal(AbstractWorkerBase.TPS.sumThenReset()).toFloat64() / Decimal(interval / 1000).toFloat64())
+
+        AbstractWorkerBase.TSP_PER_SECOND.add(Decimal(tps).toInt64())
+    }
+
     public override func shutdown(): Bool {
         if (let Some(v) <- future) {
             v.cancel()
@@ -118,6 +133,7 @@ public class Worker <: IWorker {
         exporter.shutdown()
     }
 }
+
 public class MetricReaderBuilder {
     private var interval: Int64 = 2000
     private let exporter: IMetricExporter

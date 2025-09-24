@@ -126,9 +126,9 @@ public class Worker <: AbstractWorkerBase {
             })
         this.processedCounter = super
             .meter
-            .counterBuilder(MetricConst.TRACE_PROCESSED_SPANS.key)
-            .setUnit(MetricConst.TRACE_PROCESSED_SPANS.unit)
-            .setDescription(MetricConst.TRACE_PROCESSED_SPANS.desc)
+            .counterBuilder(MetricConst.TRACE_PROCESSED_SEGMENT.key)
+            .setUnit(MetricConst.TRACE_PROCESSED_SEGMENT.unit)
+            .setDescription(MetricConst.TRACE_PROCESSED_SEGMENT.desc)
             .build()
     }
     public override func shutdown(): Bool {

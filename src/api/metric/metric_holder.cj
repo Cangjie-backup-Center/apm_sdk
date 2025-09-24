@@ -79,8 +79,8 @@ public class MetricConst {
         "活动请求数[8-∞)秒",
         "s"
     )
-    public static let GC_COUNT = MetricConst("jvm.gc.count", "Full GC次数", "个")
-    public static let GC_TIME = MetricConst("jvm.gc.time", "Full GC时间", "ms")
+    public static let GC_COUNT = MetricConst("jvm.gc.count", "GC次数", "个")
+    public static let GC_TIME = MetricConst("jvm.gc.time", "GC时间", "ms")
     public static let REQUEST_ACTIVE_MAX_TIME = MetricConst("app.request.active.max.time", "最大请求时间", "ms")
     public static let RESPONSE_TIME_AVG = MetricConst("app.response-time.avg", "平均响应时间", "ms")
     public static let REQUEST_FAILED = MetricConst("app.request.failed", "请求失败", "个")
@@ -89,10 +89,10 @@ public class MetricConst {
     public static let HEAP_USED_RATIO = MetricConst("jvm.memory.heap.used.ratio", "堆内存使用率", "%")
     public static let THREAD_COUNT = MetricConst("jvm.thread.count", "线程数量", "个")
     public static let THREAD_BLOCKING_COUNT = MetricConst("jvm.thread.blocking.count", "阻塞线程数量", "个")
-    public static let TRACE_QUEUE_SIZE = MetricConst("trace.queue.size", "队列中的span数量", "个")
-    public static let TRACE_PROCESSED_SPANS = MetricConst(
-        "trace.processed.spans",
-        "已经批量export的span集合数量",
+    public static let TRACE_QUEUE_SIZE = MetricConst("trace.queue.size", "队列中的segment数量", "个")
+    public static let TRACE_PROCESSED_SEGMENT = MetricConst(
+        "trace.processed.segment",
+        "已经上报的segment数量",
         "个"
     )
     public static let INTERNAL_SPAN_TIMESTAMP_SIZE = MetricConst(
