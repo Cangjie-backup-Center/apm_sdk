@@ -60,6 +60,7 @@ https://opentelemetry.io/docs/
 + 安装openssl1.1.1(centos需要)
 + 配置以下全量环境变量
 + 放置 silo_demo 项目anyxml文件夹下文件 至 {CANGJIE_HOME}/runtime/lib/linux_x86_64_llvm（silo编译需要）
++ 环境变量配置
 ```shell
 # openssl
 #export PATH=/usr/local/openssl3/bin:$PATH
