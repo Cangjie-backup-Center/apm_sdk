@@ -39,29 +39,52 @@ https://opentelemetry.io/docs/
 
 ```shell
 |---samples  APM SDK使用示例目录
-|     |---basic_example  基本使用实例
-|     |---silo_example  结合silo框架使用用例
+|     |---basic_example  基本使用实例（跨服务调用）
+|     |---basic_process_example  基本使用实例
+|     |---silo_example_client  silo框架集成sdk调用客户端
+|     |---silo_example_server  silo框架集成sdk调用服务端
 |---src      APM SDK源码目录
 |     |---api  客户端调用API
 |     |---exporter  数据上报
+|     |---macros  宏封装调用
 |     |---sdk  API核心实现
 |---test     APM SDK单元测试目录
 |     |---UT  SDK单元测试目录
-|---module.json
+|---cjpm.toml
 |---README.md
 ```
 
 ### 1.1.编译步骤
+#### 1.1.编译安装仓颉环境
++ 安装openssl3
++ 安装openssl1.1.1(centos需要)
++ 配置以下全量环境变量
++ 放置 silo_demo 项目anyxml文件夹下文件 至 {CANGJIE_HOME}/runtime/lib/linux_x86_64_llvm（silo编译需要）
+```shell
+# openssl
+#export PATH=/usr/local/openssl3/bin:$PATH
+export LIBRARY_PATH=/usr/local/openssl3/lib64:$LIBRARY_PATH
+export LD_LIBRARY_PATH=/usr/local/lib64:/usr/local/openssl3/lib64:$LD_LIBRARY_PATH
+# cangjie
+export CANGJIE_HOME=/usr/local/cangjie/cangjie-sdk
+export CANGJIE_STDX_PATH=/usr/local/cangjie/linux_x86_64_llvm/dynamic
+export LD_LIBRARY_PATH=$CANGJIE_HOME/runtime/lib/linux_x86_64_llvm:$CANGJIE_STDX_PATH:$LD_LIBRARY_PATH
+export PATH=$CANGJIE_HOME/tools/bin:$CANGJIE_HOME/bin:$PATH
+```
++ 参考官方文档
+https://cangjie-lang.cn/docs?url=%2F1.0.1%2Fuser_manual%2Fsource_zh_cn%2Fdeploy_and_run%2Fruntime_deploy_cjnative.html
+
+#### 1.1.编译源码
 + 清理工程，在工程根目录下运行：
 
 ```shell
- cjpm clean / savant clean
+ cjpm clean
 ```
 
 + 编译工程，在工程根目录下运行：
 
 ```shell
- cjpm build / savant install
+ cjpm build
 ```
 
 + 编译的主要静态库位于：
