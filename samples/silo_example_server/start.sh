@@ -8,5 +8,5 @@ export LD_LIBRARY_PATH=${LD_LIBRARY_PATH}:./libs/crystal
 export LD_LIBRARY_PATH=${LD_LIBRARY_PATH}:./libs/web_socket_server
 export LD_LIBRARY_PATH=${LD_LIBRARY_PATH}:./libs/rest_server
 export LD_LIBRARY_PATH=${LD_LIBRARY_PATH}:../../build/release/apm_sdk
-export tLD_LIBRARY_PATH=${LD_LIBRARY_PATH}:${CANGJIE_STDX_PATH}/stdx
+export LD_LIBRARY_PATH=${LD_LIBRARY_PATH}:${CANGJIE_STDX_PATH}/stdx
 ./target/release/bin/main
