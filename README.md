@@ -62,7 +62,7 @@ https://opentelemetry.io/docs/
 + 配置以下全量环境变量
 ```shell
 # openssl
-#export PATH=/usr/local/openssl3/bin:$PATH
+export PATH=/usr/local/openssl3/bin:$PATH
 export LIBRARY_PATH=/usr/local/openssl3/lib64:$LIBRARY_PATH
 export LD_LIBRARY_PATH=/usr/local/lib64:/usr/local/openssl3/lib64:$LD_LIBRARY_PATH
 # cangjie
