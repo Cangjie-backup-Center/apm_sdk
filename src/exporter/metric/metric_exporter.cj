@@ -82,10 +82,10 @@ public class MetricExporter <: BaseExporter & IMetricExporter {
                             "********wg exportor metric ${response.get("status").getOrThrow().asString().getValue()}********")
                     }
                 }
+                return true
             }
-            return true
         } catch (e: Exception) {
-            logger.error("exportor [metric] to webgate error.${e.message}")
+            logger.error("exportor [metric] to webgate error.${e.message}", e)
             return false;
         }
         //写文件
@@ -99,6 +99,7 @@ public class MetricExporter <: BaseExporter & IMetricExporter {
                 }
             }
         )
+
         return true
     }
     public override func shutdown(): Bool {

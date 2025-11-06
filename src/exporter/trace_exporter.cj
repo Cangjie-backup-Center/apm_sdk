@@ -76,8 +76,8 @@ public class TraceExporter <: BaseExporter & IExporter {
                 wgExporterOption = wgExporter
                 logger.info(
                     "########wg exportor trace ${response.get("status").getOrThrow().asString().getValue()}########")
+                return true
             }
-            return true
         } catch (e: Exception) {
             logger.error("exportor [trace] to webgate error.", e)
             return false;

@@ -141,7 +141,7 @@ public class FileUtils {
         let filePath = rootPath.join(
             "${fileType.value}-${GROUP_NUM.get(fileType.value).getOrThrow()}.${fileType.suffix}")
 
-        var file = File(filePath, OpenMode.ReadWrite)
+        var file = File(filePath, OpenMode.Append)
         if (file.length >= config.maxFileLengthProp) {
             let path = file.info.path.fileNameWithoutExtension
             let option = path.lastIndexOf("-")
@@ -159,7 +159,7 @@ public class FileUtils {
             //创建新文件前赋值当前时间为上一个日期
             LAST_DATE = fileName[first..first + LAST_DATE.size]
             file.close()
-            file = File(newfilePath, OpenMode.ReadWrite)
+            file = File(newfilePath, OpenMode.Append)
         }
 
         if (let Some(call) <- callback) {
